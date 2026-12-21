@@ -16,7 +16,8 @@ static const char* faultCode(Fault f) {
   }
 }
 
-void Ui::handle(Key k, Press p, const UiSnapshot& s, uint32_t) {
+void Ui::handle(Key k, Press p, const UiSnapshot& s, uint32_t now) {
+  lastKey_ = now;
   if (k == Key::Ok) {
     if (p != Press::Short) return;
     if (pending_) {
@@ -35,33 +36,43 @@ void Ui::handle(Key k, Press p, const UiSnapshot& s, uint32_t) {
   if (value_ > s.setpointMax) value_ = s.setpointMax;
 }
 
+// Temperatur mit kleinem "°C" dahinter, als Ganzes zentriert
+static void tempText(Canvas& c, int cx, int y, float t, const GFXfont& f, uint8_t ink) {
+  char buf[16];
+  fmtTemp(buf, sizeof buf, t);
+  int w = Canvas::textWidth(buf, f), wu = Canvas::textWidth("°C", FONT_S);
+  int x = cx - (w + 2 + wu) / 2;
+  c.text(x, y, buf, f, ink);
+  c.text(x + w + 2, y - (f.yAdvance * 2) / 5, "°C", FONT_S, ink == INK_FULL ? INK_DIM : ink);
+}
+
 // Die sichtbare Fläche ist ein Kreis mit 240 px Durchmesser.
 void Ui::render(Canvas& c, const UiSnapshot& s, uint32_t now) {
-  char buf[16];
   c.clear();
+  if (pending_ && (int32_t)(now - lastKey_) > (int32_t)PENDING_MS) pending_ = false;  // vergessen
 
-  // Zieltemperatur oben; nach auf/ab blinkt sie bis OK
-  bool blink = pending_ && (now / 400) % 2;
-  if (pending_) c.text(120, 30, "OK = übernehmen", FONT_S, INK_FULL, Align::Center);
-  fmtTemp(buf, sizeof buf, pending_ ? value_ : s.setpoint);
-  int w = c.text(116, 72, buf, FONT_L, blink ? INK_DIM : INK_FULL, Align::Center);
-  c.text(116 + w / 2 + 2, 56, "°C", FONT_S, INK_DIM);
+  if (pending_) {
+    // Zieltemperatur nur beim Ändern; blinkt bis OK
+    bool blink = (now / 400) % 2;
+    c.text(120, 72, "Zieltemperatur", FONT_S, INK_DIM, Align::Center);
+    tempText(c, 120, 140, value_, FONT_XL, blink ? INK_DIM : INK_FULL);
+    c.text(120, 186, "OK = übernehmen", FONT_S, INK_FULL, Align::Center);
+    return;
+  }
 
   // Tabelle 2 × 2 mit den Platten 1 2 / 3 4
-  const int gx = 120, gy = 152;
-  c.fillRect(30, gy, 180, 2, INK_FAINT);
-  c.fillRect(gx - 1, 92, 2, 122, INK_FAINT);
+  c.fillRect(22, 119, 196, 2, INK_FAINT);
+  c.fillRect(119, 30, 2, 180, INK_FAINT);
   for (int i = 0; i < NCH; i++) {
     const UiChannel& ch = s.ch[i];
-    int cx = i % 2 ? gx + 48 : gx - 48;
-    int y = i < 2 ? gy - 16 : gy + 44;
+    int cx = i % 2 ? 179 : 61;
+    int y = i < 2 ? 102 : 166;
     if (ch.fault != Fault::None) {
       c.text(cx, y, faultCode(ch.fault), FONT_M, INK_FULL, Align::Center);
     } else if (!ch.plugged) {
       c.text(cx, y, "--", FONT_L, INK_FAINT, Align::Center);
     } else {
-      fmtTemp(buf, sizeof buf, ch.temp);
-      c.text(cx, y, buf, FONT_L, INK_FULL, Align::Center);
+      tempText(c, cx, y, ch.temp, FONT_L, INK_FULL);
     }
   }
 }

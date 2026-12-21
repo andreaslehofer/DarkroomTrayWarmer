@@ -1,6 +1,7 @@
 // Anzeige auf dem runden Display, bedient mit drei Tastern (ab / OK / auf).
 //   auf/ab: Zieltemperatur (gilt für alle Platten) ändern, halten = schnell
 //   OK:     Display wecken, geänderte Zieltemperatur übernehmen, Fehler quittieren
+// Die Zieltemperatur ist nur beim Ändern zu sehen, sonst nur die 4 Platten.
 // Ohne Hardwarezugriff: bekommt Tastenereignisse und einen Schnappschuss des Zustands,
 // zeichnet in einen Canvas und meldet Änderungen über UiActions.
 #pragma once
@@ -44,4 +45,6 @@ class Ui {
   UiActions& act_;
   bool pending_ = false;  // auf/ab gedrückt, aber noch nicht mit OK übernommen
   float value_ = 0;
+  uint32_t lastKey_ = 0;
+  static constexpr uint32_t PENDING_MS = 15000;  // ohne OK nach 15 s verwerfen
 };

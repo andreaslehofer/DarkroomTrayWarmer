@@ -35,12 +35,13 @@ Taster 1–3 müssen im Deckel von links nach rechts sitzen. Sonst in `config.h`
 
 ## Bedienung
 
-- **Anzeige:** oben die Zieltemperatur (gilt für alle Platten), darunter eine 2×2-Tabelle mit den 4 Platten (1 2 / 3 4):
+- **Anzeige:** nur eine 2×2-Tabelle mit den 4 Platten (1 2 / 3 4). Die Zieltemperatur (gilt für alle Platten)
+  erscheint nur beim Ändern. In der Tabelle:
   Isttemperatur, `--` = nicht gesteckt, bei einem Fehler ein Kurzzeichen (z. B. `heiß!`, `12 h`).
 - **Heizen** beginnt automatisch, sobald eine Platte gesteckt ist (Fühler misst 5 s stabil). Kein Ein/Aus,
   keine Leistungsgrenze.
 - **auf / ab** ändern die Zieltemperatur sofort in der Anzeige (0,5 °C, halten = 1 °C-Schritte,
-  15–55 °C). Der Wert blinkt, oben steht „OK = übernehmen“.
+  15–55 °C). Der Wert blinkt groß mit „OK = übernehmen“; ohne OK verfällt er nach 15 s.
 - **OK** übernimmt den neuen Wert. Ohne Änderung quittiert OK alle Fehler, deren Ursache weg ist.
 - Display-Abschaltung ist vorerst aus (Display immer an, `displayTimeout` in `settings.h`). Mit z. B. 30 wird
   nach 30 s ohne Taste die **Display-Versorgung ganz getrennt**. Dann weckt nur **OK** das Display,
