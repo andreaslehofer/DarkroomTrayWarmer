@@ -13,17 +13,19 @@
 - Mindestabstand im Layout 0,15 mm, kleinste Bahn 0,2 mm, Vias 0,3 mm Bohrung – Standard bei JLC
 
 ## Bestückung (PCBA)
-- Economic, nur Oberseite
+- nur Oberseite, inkl. THT-Teile (ggf. Standard-PCBA nötig)
 - „Confirm Parts Placement" = Yes. JLC prüft die Drehung der ICs (SOIC, SOT-23, TSSOP) und korrigiert sie bei Bedarf.
 - Erweiterte Teile (Extended) kosten je ca. 3 $ Rüstgebühr
 
-## Selbst löten (THT, nicht in der BOM)
-| Ref | Teil | Hinweis |
+## THT-Teile (von JLC mitbestückt, in BOM/CPL enthalten)
+| Ref | Teil | LCSC |
 |---|---|---|
-| J1 | Schraubklemme 2-polig, Raster 5,08 mm (Phoenix MKDS 1,5/2-5,08 oder kompatibel) | 24 V vom Netzteil, + rechts |
-| J2–J5 | Schraubklemme 4-polig, Raster 5,08 mm (MKDS 1,5/4-5,08) | Platte 1–4: + / − / NTC / GND |
-| J6 | Wannenstecker 2×5, Raster 2,54 mm | Flachband zu Display + Tastern, Pin 1 = Display-VCC |
-| A1 | 2 × Buchsenleiste 1×15, Raster 2,54 mm | Arduino Nano ESP32 wird aufgesteckt |
+| J1 | Phoenix MKDS 1,5/2-5,08 (24 V vom Netzteil, + rechts) | C480516 |
+| J2–J5 | Phoenix MKDS 1,5/4-5,08 (Platte 1–4) | C5443561 |
+| J6 | Wannenstecker 2×5 BH254V-10P | C492442 |
+| J7, J8 | Buchsenleiste 1×15, 2,54 mm, 8,5 mm hoch (für den Nano, liegen auf den A1-Löchern) | C22373901 |
+
+Falls JLC die THT-Teile bei „Economic" nicht anbietet, auf „Standard" umstellen. Den Arduino Nano ESP32 in der Variante **mit Stiftleisten** kaufen und aufstecken.
 
 ## Belegung
 - J2–J5 von links: 1 = +24 V (braun), 2 = Rückleiter Heizung (weiß), 3 = NTC (blau), 4 = GND/NTC (schwarz) – gleich wie M12-Pin 1–4
