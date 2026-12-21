@@ -15,9 +15,8 @@ int Settings::maxConcurrent() const {
 
 void Settings::sanitize() {
   guard.overTemp = clampf(guard.overTemp, OVERTEMP_MIN, OVERTEMP_MAX);
+  setpoint = clampf(setpoint, SETPOINT_MIN, fminf(SETPOINT_MAX, guard.overTemp - OVERTEMP_GAP));
   for (int i = 0; i < NCH; i++) {
-    setpoint[i] = clampf(setpoint[i], SETPOINT_MIN, fminf(SETPOINT_MAX, guard.overTemp - OVERTEMP_GAP));
-    maxPower[i] = clampf(maxPower[i], 0.1f, 1.0f);
     offset[i] = clampf(offset[i], -5, 5);
   }
   pid.kp = clampf(pid.kp, 0.001f, 5);

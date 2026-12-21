@@ -75,12 +75,12 @@ bool scheduleIsOn(const Schedule& s, int ch, float phase) {
 const char* faultShort(Fault f) {
   switch (f) {
     case Fault::None: return "";
-    case Fault::SensorOpen: return "NTC offen";
     case Fault::SensorShort: return "NTC kurz";
-    case Fault::SensorJump: return "NTC ?";
-    case Fault::OverTemp: return "Übertemp.";
+    case Fault::SensorJump: return "Wackelkontakt";
+    case Fault::OverTemp: return "Übertemperatur";
     case Fault::NoRise: return "heizt nicht";
-    case Fault::AdcFail: return "ADC";
+    case Fault::AdcFail: return "Messwandler";
+    case Fault::Timeout: return "12 h abgelaufen";
   }
   return "?";
 }
@@ -88,39 +88,55 @@ const char* faultShort(Fault f) {
 const char* faultText(Fault f) {
   switch (f) {
     case Fault::None: return "";
-    case Fault::SensorOpen: return "Fühler offen – Platte nicht gesteckt oder Kabel unterbrochen";
     case Fault::SensorShort: return "Fühler kurzgeschlossen";
-    case Fault::SensorJump: return "Fühler liefert sprunghafte Werte – Wackelkontakt?";
+    case Fault::SensorJump: return "Fühler liefert sprunghafte Werte oder Platte wird ständig ab- und angesteckt – Wackelkontakt?";
     case Fault::OverTemp: return "Übertemperatur – Kanal abgeschaltet";
     case Fault::NoRise: return "Volle Leistung, aber keine Erwärmung – Fühler lose oder Heizung defekt?";
     case Fault::AdcFail: return "Messwandler (ADS1115) antwortet nicht";
+    case Fault::Timeout: return "Nach 12 h Dauerbetrieb abgeschaltet – quittieren startet neu";
   }
   return "?";
 }
 
-float ChannelGuard::onMeasurement(float raw, bool sensorOk, bool shortCircuit, bool adcOk, float dt,
-                                  const GuardParams& p) {
-  (void)dt;
+static void bump(int& c) { c = c + 3 > 12 ? 12 : c + 3; }  // undichte Zählung, begrenzt
+
+void ChannelGuard::onMeasurement(float raw, bool sensorOk, bool shortCircuit, bool adcOk, float dt,
+                                 const GuardParams& p) {
+  plugNeeded_ = p.plugSeconds;
+  wobble_ = wobble_ > dt / 60 ? wobble_ - dt / 60 : 0;
   if (!adcOk) {
-    badSensor_ = badSensor_ + 3 > 12 ? 12 : badSensor_ + 3;
-    if (badSensor_ >= 9) { trip(Fault::AdcFail); valid_ = false; }
-    return valid_ ? filt_ : NAN;
+    bump(adcCount_);  // 3 Fehlversuche in Folge oder häufige einzelne
+    if (adcCount_ >= 9) { trip(Fault::AdcFail); valid_ = false; }
+    return;
   }
+  if (adcCount_ > 0) adcCount_--;
+
   if (!sensorOk || isnan(raw)) {
-    // Undichte Zählung: 3 Fehlmessungen in Folge, oder häufige einzelne, lösen aus
-    badSensor_ = badSensor_ + 3 > 12 ? 12 : badSensor_ + 3;  // begrenzt: nach Reparatur schnell wieder gut
-    if (badSensor_ >= 9) {
-      trip(shortCircuit ? Fault::SensorShort : Fault::SensorOpen);
+    if (shortCircuit) {
+      bump(shortCount_);
+      if (shortCount_ >= 9) { trip(Fault::SensorShort); valid_ = false; }
+      return;
+    }
+    // offen: nach 2 Messungen in Folge gilt die Platte als abgesteckt
+    if (++openCount_ >= 2 && valid_) {
+      if (validTime_ >= p.plugSeconds) {
+        wobble_ += 1;
+        if (wobble_ >= 2.5f) trip(Fault::SensorJump);  // 3× ab/an in etwa einer halben Minute
+        runTime_ = 0;  // neue Platte, neue Laufzeit
+      }
       valid_ = false;
+      validTime_ = 0;
       filt_ = NAN;
     }
-    return valid_ ? filt_ : NAN;
+    return;
   }
-  if (badSensor_ > 0) badSensor_--;
+  openCount_ = 0;
+  if (shortCount_ > 0) shortCount_--;
 
   if (!valid_ || isnan(filt_)) {
     filt_ = raw;
     valid_ = true;
+    validTime_ = 0;
     jumps_ = 0;
   } else if (fabsf(raw - filt_) > p.jumpK) {
     if (++jumps_ >= p.jumpCount) {
@@ -133,12 +149,16 @@ float ChannelGuard::onMeasurement(float raw, bool sensorOk, bool shortCircuit, b
     jumps_ = 0;
     filt_ += (raw - filt_) * 0.3f;  // ca. 1 s Zeitkonstante bei 4 Messungen/s
   }
+  validTime_ += dt;
 
   if (filt_ >= p.overTemp) trip(Fault::OverTemp);
-  return filt_;
 }
 
 void ChannelGuard::onOutput(float output, float temp, float sp, float dt, const GuardParams& p) {
+  if (fault_ == Fault::None && plugged()) {
+    runTime_ += dt;
+    if (p.maxRunSeconds > 0 && runTime_ >= p.maxRunSeconds) trip(Fault::Timeout);
+  }
   if (p.noRiseSeconds <= 0 || isnan(temp) || output < 0.8f || temp > sp - 3.0f) {
     resetNoRise();
     return;
@@ -152,21 +172,24 @@ void ChannelGuard::onOutput(float output, float temp, float sp, float dt, const 
   }
 }
 
-bool ChannelGuard::acknowledge(float temp, const GuardParams& p) {
+bool ChannelGuard::acknowledge(const GuardParams& p) {
   switch (fault_) {
     case Fault::None: return true;
     case Fault::OverTemp:
-      if (isnan(temp) || temp > p.overTemp - 3.0f) return false;
+      if (valid_ && filt_ > p.overTemp - 3.0f) return false;
       break;
-    case Fault::SensorOpen:
     case Fault::SensorShort:
+      if (shortCount_ > 0) return false;
+      break;
     case Fault::AdcFail:
-      if (!valid_ || badSensor_ > 0) return false;
+      if (adcCount_ > 0) return false;
       break;
     default: break;
   }
   fault_ = Fault::None;
   jumps_ = 0;
+  wobble_ = 0;
+  runTime_ = 0;
   resetNoRise();
   return true;
 }

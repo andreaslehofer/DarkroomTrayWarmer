@@ -67,6 +67,7 @@ static void simulate(const char* name, double sp, double ta, double liquidStart,
     // Messung + Regelung jede Sekunde, Heizung im 10-ms-Raster
     float meas = (float)pl.Ts;
     g.onMeasurement(meas, true, false, true, 1.0f, gp);
+    if (!g.plugged()) { for (int k = 0; k < 100; k++) { pl.step(0, 0.01); t += 0.01; } continue; }
     out = pid.update((float)sp, g.temperature(), 1.0f, pp, 1.0f);
     g.onOutput((float)out, g.temperature(), (float)sp, 1.0f, gp);
     for (int k = 0; k < 100; k++) {
@@ -90,27 +91,40 @@ static void testGuard() {
   GuardParams gp; ChannelGuard g;
   for (int i = 0; i < 5; i++) g.onMeasurement(25, true, false, true, 0.25f, gp);
   CHECK(g.fault() == Fault::None, "Fehler ohne Grund");
-  // eine einzelne Fehlmessung löst nicht aus
+  CHECK(!g.plugged(), "gilt nach 1,25 s schon als gesteckt");
+  for (int i = 0; i < 20; i++) g.onMeasurement(25, true, false, true, 0.25f, gp);
+  CHECK(g.plugged(), "Platte nach 6 s nicht erkannt");
+  // eine einzelne Fehlmessung zieht die Platte nicht ab
   g.onMeasurement(NAN, false, false, true, 0.25f, gp);
-  g.onMeasurement(25, true, false, true, 0.25f, gp);
-  CHECK(g.fault() == Fault::None, "einzelne Fehlmessung löst aus");
-  for (int i = 0; i < 10; i++) g.onMeasurement(25, true, false, true, 0.25f, gp);
-  // drei in Folge lösen aus
-  for (int i = 0; i < 3; i++) g.onMeasurement(NAN, false, false, true, 0.25f, gp);
-  CHECK(g.fault() == Fault::SensorOpen, "NTC offen nicht ausgelöst");
-  CHECK(!g.acknowledge(NAN, gp), "Quittieren trotz offenem Fühler");
-  for (int i = 0; i < 12; i++) g.onMeasurement(25, true, false, true, 0.25f, gp);
-  CHECK(g.acknowledge(25, gp), "Quittieren nach Reparatur klappt nicht");
+  CHECK(g.plugged(), "einzelne Fehlmessung zieht ab");
+  // zwei in Folge = abgesteckt, ohne Fehler
+  g.onMeasurement(NAN, false, false, true, 0.25f, gp);
+  CHECK(!g.plugged() && g.fault() == Fault::None, "Abstecken falsch behandelt");
+  // Wackelkontakt: dreimal ab- und angesteckt in kurzer Zeit
+  ChannelGuard w;
+  for (int k = 0; k < 3; k++) {
+    for (int i = 0; i < 24; i++) w.onMeasurement(25, true, false, true, 0.25f, gp);
+    for (int i = 0; i < 2; i++) w.onMeasurement(NAN, false, false, true, 0.25f, gp);
+  }
+  CHECK(w.fault() == Fault::SensorJump, "Wackelkontakt nicht erkannt");
+  // Kurzschluss
+  ChannelGuard s; for (int i = 0; i < 4; i++) s.onMeasurement(NAN, false, true, true, 0.25f, gp);
+  CHECK(s.fault() == Fault::SensorShort, "Kurzschluss nicht erkannt");
+  CHECK(!s.acknowledge(gp), "Quittieren trotz Kurzschluss");
+  for (int i = 0; i < 12; i++) s.onMeasurement(25, true, false, true, 0.25f, gp);
+  CHECK(s.acknowledge(gp), "Quittieren nach Reparatur klappt nicht");
   // Übertemperatur
   ChannelGuard o; for (int i = 0; i < 100; i++) o.onMeasurement(40 + i * 0.2f, true, false, true, 0.25f, gp);
   CHECK(o.fault() == Fault::OverTemp, "Übertemperatur nicht ausgelöst");
-  CHECK(!o.acknowledge(o.temperature(), gp), "Quittieren bei Übertemperatur");
-  // Wackelkontakt jede dritte Messung
-  ChannelGuard w; for (int i = 0; i < 60; i++) w.onMeasurement(i % 3 == 0 ? NAN : 25.0f, i % 3 != 0, false, true, 0.25f, gp);
-  CHECK(w.fault() == Fault::SensorOpen, "Wackelkontakt nicht erkannt");
+  CHECK(!o.acknowledge(gp), "Quittieren bei Übertemperatur");
   // Keine Erwärmung trotz voller Leistung
   ChannelGuard n; for (int i = 0; i < 700; i++) { n.onMeasurement(20, true, false, true, 1, gp); n.onOutput(1.0f, 20, 25, 1, gp); }
   CHECK(n.fault() == Fault::NoRise, "keine Erwärmung nicht erkannt");
+  // 12 h Dauerbetrieb
+  ChannelGuard t; GuardParams tp; tp.noRiseSeconds = 0;
+  for (int i = 0; i < 12 * 3600 + 10; i++) { t.onMeasurement(25, true, false, true, 1, tp); t.onOutput(0.3f, 25, 25, 1, tp); }
+  CHECK(t.fault() == Fault::Timeout, "12-h-Abschaltung fehlt");
+  CHECK(t.acknowledge(tp) && t.runSeconds() == 0, "Quittieren startet Laufzeit nicht neu");
 }
 
 int main(int argc, char** argv) {

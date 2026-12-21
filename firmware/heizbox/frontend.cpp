@@ -29,28 +29,24 @@ void Frontend::tick(uint32_t now, const bool pressed[3]) {
     if (r != b.raw) { b.raw = r; b.rawSince = now; }
     if (r != b.stable && (int32_t)(now - b.rawSince) >= (int32_t)DEBOUNCE_MS) {
       b.stable = r;
-      lastActivity_ = now;
       if (r) {  // gedrückt
-        b.downSince = now;
-        b.longSent = false;
         b.nextRepeat = now + REPEAT_DELAY_MS;
-        if (!on_) {  // erster Druck weckt nur das Display
+        if (!on_) {
+          // Display aus: nur OK weckt (und tut sonst nichts), auf/ab werden ignoriert
           b.swallow = true;
-          power(true);
+          if (k == Key::Ok) { lastActivity_ = now; power(true); }
           continue;
         }
         b.swallow = false;
-        if (k != Key::Ok) key(k, Press::Short, now);  // auf/ab sofort
-      } else {  // losgelassen
-        if (!b.swallow && k == Key::Ok && !b.longSent) key(Key::Ok, Press::Short, now);
+        lastActivity_ = now;
+        key(k, Press::Short, now);
+      } else {
         b.swallow = false;
       }
     }
     if (b.stable && !b.swallow) {
       lastActivity_ = now;
-      if (k == Key::Ok) {
-        if (!b.longSent && (int32_t)(now - b.downSince) >= (int32_t)LONG_MS) { b.longSent = true; key(Key::Ok, Press::Long, now); }
-      } else if ((int32_t)(now - b.nextRepeat) >= 0) {
+      if (k != Key::Ok && (int32_t)(now - b.nextRepeat) >= 0) {
         b.nextRepeat = now + REPEAT_MS;
         key(k, Press::Repeat, now);
       }
@@ -59,7 +55,7 @@ void Frontend::tick(uint32_t now, const bool pressed[3]) {
 
   // ---- Display
   UiSnapshot s = hw_.snapshot();
-  bool anyDown = btn_[0].stable || btn_[1].stable || btn_[2].stable;
+  bool anyDown = on_ && (btn_[0].stable || btn_[1].stable || btn_[2].stable);
   if (on_ && !anyDown && s.displayTimeout > 0 && (int32_t)(now - lastActivity_) > (int32_t)s.displayTimeout * 1000) {
     power(false);
     return;

@@ -7,6 +7,8 @@
 
 struct ChannelStatus {
   float temp = NAN;   // gefiltert, inkl. Offset; NAN = kein gültiger Wert
+  bool plugged = false;  // Platte gesteckt (Fühler misst seit einigen Sekunden stabil)
+  float runSeconds = 0;  // Heizdauer seit dem Anstecken / letzten Quittieren
   float volts = NAN;  // Rohspannung am NTC
   float output = 0;   // vom Regler gewünscht 0..1
   float duty = 0;     // nach Leistungsmanagement tatsächlich 0..1
@@ -16,7 +18,7 @@ struct ChannelStatus {
 struct SystemStatus {
   ChannelStatus ch[NCH];
   bool adcOk = false;
-  float totalWatt = 0;  // aktuell im Mittel
+  float totalWatt = 0;  // aktuell im Mittel (nur für die serielle Ausgabe)
   bool powerLimited = false;
   uint32_t uptime = 0;  // s
 };
@@ -29,8 +31,6 @@ class Controller {
   void regulate(const Settings& s, float dt, Schedule& out);
   // Fehler quittieren, ch = -1: alle. true = alles gelöscht
   bool acknowledge(int ch, const Settings& s);
-  // Kanal wurde eingeschaltet
-  void onEnable(int ch);
 
   SystemStatus st;
 

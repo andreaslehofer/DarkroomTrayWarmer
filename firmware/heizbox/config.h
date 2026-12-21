@@ -10,10 +10,11 @@
 // Heizkanäle 1–4: HIGH = MOSFET an (TC4427 nichtinvertierend, 100k Pulldown auf der Platine)
 static const uint8_t PIN_HEAT[4] = {D2, D3, D4, D5};
 
-// Taster gegen GND (J6 Pin 8–10), interne Pullups
-static const uint8_t PIN_BTN_UP = D6;    // Taster 1 = auf
-static const uint8_t PIN_BTN_DOWN = D7;  // Taster 2 = ab
-static const uint8_t PIN_BTN_OK = D12;   // Taster 3 = OK
+// Taster gegen GND (J6 Pin 8–10), interne Pullups.
+// Im Deckel von links nach rechts: AB, OK, AUF – verdrahtet als Taster 1, 2, 3.
+static const uint8_t PIN_BTN_DOWN = D6;  // Taster 1 = links  = ab
+static const uint8_t PIN_BTN_OK = D7;    // Taster 2 = Mitte  = OK
+static const uint8_t PIN_BTN_UP = D12;   // Taster 3 = rechts = auf
 
 // Display GC9A01 über J6
 static const uint8_t PIN_DISP_RST = D8;

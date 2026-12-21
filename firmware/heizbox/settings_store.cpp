@@ -9,11 +9,9 @@ void settingsLoad(Settings& s) {
   if (!p.begin(NS, true)) { s.sanitize(); return; }  // noch nichts gespeichert
   char k[8];
   for (int i = 0; i < NCH; i++) {
-    snprintf(k, sizeof k, "sp%d", i);  s.setpoint[i] = p.getFloat(k, s.setpoint[i]);
-    snprintf(k, sizeof k, "en%d", i);  s.enabled[i] = p.getBool(k, s.enabled[i]);
-    snprintf(k, sizeof k, "mp%d", i);  s.maxPower[i] = p.getFloat(k, s.maxPower[i]);
     snprintf(k, sizeof k, "of%d", i);  s.offset[i] = p.getFloat(k, s.offset[i]);
   }
+  s.setpoint = p.getFloat("sp", s.setpoint);
   s.pid.kp = p.getFloat("kp", s.pid.kp);
   s.pid.ti = p.getFloat("ti", s.pid.ti);
   s.pid.td = p.getFloat("td", s.pid.td);
@@ -39,11 +37,9 @@ void settingsSave(const Settings& s) {
   if (!p.begin(NS, false)) return;
   char k[8];
   for (int i = 0; i < NCH; i++) {
-    snprintf(k, sizeof k, "sp%d", i);  p.putFloat(k, s.setpoint[i]);
-    snprintf(k, sizeof k, "en%d", i);  p.putBool(k, s.enabled[i]);
-    snprintf(k, sizeof k, "mp%d", i);  p.putFloat(k, s.maxPower[i]);
     snprintf(k, sizeof k, "of%d", i);  p.putFloat(k, s.offset[i]);
   }
+  p.putFloat("sp", s.setpoint);
   p.putFloat("kp", s.pid.kp);
   p.putFloat("ti", s.pid.ti);
   p.putFloat("td", s.pid.td);

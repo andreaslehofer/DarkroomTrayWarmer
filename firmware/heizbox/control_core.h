@@ -57,16 +57,16 @@ bool scheduleIsOn(const Schedule& s, int ch, float phase);
 // ---------------------------------------------------------------- Kanalüberwachung
 enum class Fault : uint8_t {
   None = 0,
-  SensorOpen,    // NTC offen / nicht gesteckt
   SensorShort,   // NTC kurzgeschlossen
-  SensorJump,    // unplausible Sprünge
+  SensorJump,    // unplausible Sprünge oder ständiges Ab-/Anstecken (Wackelkontakt)
   OverTemp,      // Übertemperatur
   NoRise,        // volle Leistung, aber keine Erwärmung (Fühler lose? Heizung defekt?)
   AdcFail,       // ADS1115 antwortet nicht
+  Timeout,       // 12 h Dauerbetrieb erreicht
 };
 
 const char* faultShort(Fault f);  // kurz, fürs Display
-const char* faultText(Fault f);   // Klartext, für WebUI
+const char* faultText(Fault f);   // Klartext (seriell, Simulator)
 
 struct GuardParams {
   float overTemp = 58.0f;       // Abschaltgrenze °C
@@ -74,33 +74,41 @@ struct GuardParams {
   float noRiseMinK = 1.5f;      // ... muss die Temperatur mindestens so viel steigen
   float jumpK = 5.0f;           // größerer Sprung zwischen zwei Messungen = Ausreißer
   int jumpCount = 3;            // so viele Ausreißer in Folge = Fehler
+  float plugSeconds = 5.0f;     // so lange muss der Fühler stabil messen, bis geheizt wird
+  float maxRunSeconds = 12 * 3600.0f;  // Dauerbetrieb, danach Abschaltung
 };
 
-// Ein Messwert pro Aufruf; liefert NAN, solange kein gültiger Wert vorliegt.
+// Überwacht einen Kanal. Ein offener Fühler bedeutet "Platte nicht gesteckt" (kein Fehler).
 class ChannelGuard {
  public:
-  // Prüft eine neue Messung. raw = Temperatur aus ntcTemperature (NAN = offen/kurz),
-  // shortCircuit gibt an, ob NAN durch Kurzschluss entstand. Gibt die gefilterte
-  // Temperatur zurück (NAN, wenn ungültig).
-  float onMeasurement(float raw, bool sensorOk, bool shortCircuit, bool adcOk, float dt,
-                      const GuardParams& p);
-  // Nach der Regelung: prüft "keine Erwärmung". output = Stellgröße 0..1
+  // Neue Messung. raw = Temperatur aus ntcTemperature (NAN = offen/kurz),
+  // shortCircuit = NAN kam von einem Kurzschluss (sonst offen).
+  void onMeasurement(float raw, bool sensorOk, bool shortCircuit, bool adcOk, float dt,
+                     const GuardParams& p);
+  // Nach der Regelung: prüft "keine Erwärmung" und die Laufzeit. output = Stellgröße 0..1
   void onOutput(float output, float temp, float setpoint, float dt, const GuardParams& p);
   // Ein Fehler wird nur gesetzt, nie von selbst gelöscht.
   void trip(Fault f) { if (fault_ == Fault::None) fault_ = f; }
-  // Quittieren: klappt nur, wenn die Ursache weg ist. true = gelöscht.
-  bool acknowledge(float temp, const GuardParams& p);
+  // Quittieren: klappt nur, wenn die Ursache weg ist. true = gelöscht. Startet die Laufzeit neu.
+  bool acknowledge(const GuardParams& p);
   Fault fault() const { return fault_; }
   bool sensorValid() const { return valid_; }
-  float temperature() const { return filt_; }
+  bool plugged() const { return valid_ && validTime_ >= plugNeeded_; }
+  float temperature() const { return valid_ ? filt_ : NAN; }
+  float runSeconds() const { return runTime_; }
   void resetNoRise() { nrTime_ = 0; nrStartT_ = NAN; }
 
  private:
   Fault fault_ = Fault::None;
   bool valid_ = false;
   float filt_ = NAN;
+  float validTime_ = 0, plugNeeded_ = 5;
   int jumps_ = 0;
-  int badSensor_ = 0;
+  int openCount_ = 0;
+  int shortCount_ = 0;
+  int adcCount_ = 0;
+  float wobble_ = 0;   // Zähler für Ab-/Anstecken, klingt mit 1 pro Minute ab
   float nrTime_ = 0;
   float nrStartT_ = NAN;
+  float runTime_ = 0;
 };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heizbox-Simulator</title>
-<meta name="claude:search" content="Simulator der Heizbox, eines Reglers für vier Schalen-Heizplatten in der Dunkelkammer. Man bedient das runde rote Display mit drei Tasten (auf, ab, OK) wie am Gerät, während simulierte Platten aufheizen. Störungen wie abgezogener Fühler oder defekte Heizung lassen sich auslösen. Dunkles Gehäuse mit rotem Display, daneben eine Tafel mit Temperaturen und Zeitraffer.">
+<meta name="claude:search" content="Simulator der Heizbox, eines Reglers für vier Schalen-Heizplatten in der Dunkelkammer. Man bedient das runde rote Display mit drei Tasten (ab, OK, auf) wie am Gerät, während simulierte Platten aufheizen. Platten lassen sich anstecken und abziehen, Störungen wie Fühlerbruch oder defekte Heizung lassen sich auslösen. Dunkles Gehäuse mit rotem Display, daneben eine Tafel mit Temperaturen und Zeitraffer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
@@ -56,18 +56,18 @@ input{width:5.5em}
 <main>
   <div>
     <h1>Heizbox-Simulator</h1>
-    <p class="sub">Derselbe Code wie auf dem Nano ESP32 – Menü, Tasten, Regelung und Überwachung – läuft hier im Browser. Nur Platten, Fühler und Display sind nachgebildet.</p>
+    <p class="sub">Derselbe Code wie auf dem Nano ESP32 – Anzeige, Tasten, Regelung und Überwachung – läuft hier im Browser. Nur Platten, Fühler und Display sind nachgebildet.</p>
     <div class="lid">
       <div class="bezel"><canvas id="lcd" width="240" height="240" aria-label="Display der Heizbox"></canvas></div>
       <div class="state" id="dstate"></div>
       <div class="btns">
-        <div class="btn"><button id="b0" aria-label="Taste auf"></button>auf</div>
         <div class="btn"><button id="b1" aria-label="Taste ab"></button>ab</div>
         <div class="btn"><button id="b2" aria-label="Taste OK"></button>OK</div>
+        <div class="btn"><button id="b0" aria-label="Taste auf"></button>auf</div>
       </div>
     </div>
     <p class="keys"><label><input id="real" type="checkbox" style="width:auto;min-height:auto"> Helligkeit wie am Gerät (sehr dunkel, Einstellung „Helligkeit“ im Menü)</label></p>
-    <p class="keys">Tastatur: <kbd>↑</kbd> auf, <kbd>↓</kbd> ab, <kbd>Enter</kbd> OK. OK lang halten (0,7 s) öffnet die Einstellungen bzw. geht zurück. Auf/ab halten wiederholt.</p>
+    <p class="keys">Tastatur: <kbd>↓</kbd> ab, <kbd>Enter</kbd> OK, <kbd>↑</kbd> auf. Auf/ab ändert die Zieltemperatur für alle Platten (halten = schnell), OK übernimmt sie. Ist das Display aus, weckt nur OK. Ohne OK wird die Änderung beim Abschalten des Displays verworfen. OK ohne Änderung quittiert Fehler.</p>
   </div>
 
   <div>
@@ -77,7 +77,7 @@ input{width:5.5em}
         <div class="seg row" id="speed"></div>
         <div class="clock" id="clock">0:00:00</div>
       </div>
-      <p class="note">Tasten und Display laufen immer in Echtzeit, nur die Platten im Zeitraffer.</p>
+      <p class="note">Tasten und Display laufen immer in Echtzeit, nur die Platten im Zeitraffer. Mit 300× sind die 12 Stunden in 2,4 Minuten um.</p>
     </section>
     <section>
       <h2>Umgebung</h2>
@@ -100,7 +100,7 @@ input{width:5.5em}
 <script>
 {
   const SPEEDS = [1, 10, 60, 300];
-  const FAULTS = ["keine Störung", "Fühler offen", "Fühler kurzgeschlossen", "Heizung defekt", "Fühler lose (misst Raum)", "Platte abgesteckt"];
+  const FAULTS = ["keine Störung", "Fühler offen (Kabelbruch)", "Fühler kurzgeschlossen", "Heizung defekt", "Fühler lose (misst Raum)"];
   const LITRES = [0.5, 1, 2];
   let speed = 10, buttons = 0, M = null;
 
@@ -114,11 +114,12 @@ input{width:5.5em}
 
   $("chs").innerHTML = [0, 1, 2, 3].map(i => `
     <div class="ch">
-      <b>Kanal ${i + 1}</b>
+      <label style="color:var(--ink);font-size:15px;font-weight:600"><input id="g${i}" type="checkbox" style="width:auto;min-height:auto" ${i < 2 ? "checked" : ""}> Kanal ${i + 1}: Platte gesteckt</label>
       <div class="t"><span>Fühler (Regler)</span><span id="ts${i}">–</span></div>
       <div class="t"><span>Platte</span><span id="tp${i}">–</span></div>
       <div class="t"><span>Schale</span><span id="tl${i}">–</span></div>
-      <div class="t"><span>Heizung</span><span id="pw${i}">–</span></div>
+      <div class="t"><span>Heizung (nur Simulator)</span><span id="pw${i}">–</span></div>
+      <div class="t"><span>Restzeit bis 12-h-Abschaltung</span><span id="rt${i}">–</span></div>
       <div class="bar"><i id="bar${i}"></i></div>
       <div class="err" id="er${i}"></div>
       <select id="f${i}" aria-label="Störung Kanal ${i + 1}">${FAULTS.map((f, k) => `<option value="${k}">${f}</option>`).join("")}</select>
@@ -161,7 +162,7 @@ input{width:5.5em}
     const src = M.HEAPU8.subarray(M._sim_screen(), M._sim_screen() + 240 * 240), d = img.data;
     for (let i = 0; i < src.length; i++) { const o = i * 4; d[o] = on ? lut[src[i]] : 0; d[o + 1] = 0; d[o + 2] = 0; d[o + 3] = 255; }
     ctx.putImageData(img, 0, 0);
-    $("dstate").textContent = on ? "" : "Display aus (Versorgung getrennt) – eine Taste weckt es";
+    $("dstate").textContent = on ? "" : "Display aus (Versorgung getrennt) – OK weckt es";
   }
 
   const fmt = t => Number.isFinite(t) ? t.toFixed(1).replace(".", ",") + " °C" : "–";
@@ -176,7 +177,9 @@ input{width:5.5em}
       $("tp" + i).textContent = fmt(c(0));
       $("tl" + i).textContent = fmt(c(1));
       const p = c(3);
-      $("pw" + i).textContent = c(5) ? `${Math.round(p * 100)} %  (Soll ${fmt(c(4))})` : "aus";
+      $("pw" + i).textContent = c(5) ? `${Math.round(p * 100)} %  (Ziel ${fmt(c(4))})` : "aus";
+      const r = Math.max(0, c(9));
+      $("rt" + i).textContent = c(5) ? `${Math.floor(r / 3600)}:${String(Math.floor(r / 60) % 60).padStart(2, "0")} h` : "–";
       $("bar" + i).style.width = (p * 100) + "%";
       $("er" + i).textContent = c(6) ? M.UTF8ToString(M._sim_fault_text(i)) : "";
     }
@@ -187,6 +190,7 @@ input{width:5.5em}
     M._sim_init(performance.now());
     for (let i = 0; i < 4; i++) {
       $("f" + i).addEventListener("change", e => M._sim_set_fault(i, +e.target.value));
+      $("g" + i).addEventListener("change", e => M._sim_set_plugged(i, e.target.checked ? 1 : 0));
       $("l" + i).addEventListener("change", e => M._sim_set_liquid(i, +e.target.value));
     }
     $("amb").addEventListener("input", e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) M._sim_set_ambient(v); });

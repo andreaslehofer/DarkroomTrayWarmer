@@ -19,9 +19,7 @@ Settings settingsCopy();
 SystemStatus statusCopy();
 
 // Änderungen (sperren selbst); speichern verzögert im Flash
-void setSetpoint(int ch, float sp);
-void setEnabled(int ch, bool en);
-void setMaxPower(int ch, float frac);
+void setSetpoint(float sp);  // für alle Platten
 bool acknowledge(int ch);  // ch = -1: alle. true = alle Fehler gelöscht
 void markDirty();          // nach direkter Änderung an settings()
 void saveIfDue();          // aus loop() aufrufen

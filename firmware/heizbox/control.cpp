@@ -41,28 +41,9 @@ void saveIfDue() {
   if (due) settingsSave(copy);
 }
 
-void setSetpoint(int ch, float sp) {
-  if (ch < 0 || ch >= NCH) return;
+void setSetpoint(float sp) {
   lock();
-  g_set.setpoint[ch] = sp;
-  g_set.sanitize();
-  unlock();
-  markDirty();
-}
-
-void setEnabled(int ch, bool en) {
-  if (ch < 0 || ch >= NCH) return;
-  lock();
-  if (en && !g_set.enabled[ch]) g_ctl.onEnable(ch);
-  g_set.enabled[ch] = en;
-  unlock();
-  markDirty();
-}
-
-void setMaxPower(int ch, float frac) {
-  if (ch < 0 || ch >= NCH) return;
-  lock();
-  g_set.maxPower[ch] = frac;
+  g_set.setpoint = sp;
   g_set.sanitize();
   unlock();
   markDirty();

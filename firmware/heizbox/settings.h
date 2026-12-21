@@ -4,10 +4,8 @@
 #include "control_core.h"
 
 struct Settings {
-  // Kanäle
-  float setpoint[NCH] = {25, 25, 25, 25};
-  bool enabled[NCH] = {false, false, false, false};
-  float maxPower[NCH] = {1, 1, 1, 1};  // 0,1 … 1 (Leistungsbegrenzung je Platte)
+  // Geheizt wird automatisch, sobald eine Platte gesteckt ist
+  float setpoint = 25;  // Zieltemperatur, gleich für alle Platten
   float offset[NCH] = {0, 0, 0, 0};    // Kalibrierung, K
 
   // Regelung und Sicherheit

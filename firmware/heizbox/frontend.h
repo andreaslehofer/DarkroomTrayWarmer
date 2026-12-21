@@ -1,4 +1,4 @@
-// Bedienung: Taster entprellen (kurz / lang / Wiederholung), Display wecken und
+// Bedienung: Taster entprellen (Druck / Wiederholung beim Halten), Display mit OK wecken und
 // nach der eingestellten Zeit abschalten, Menü zeichnen. Ohne Hardware –
 // die Firmware und der Simulator verwenden denselben Code.
 #pragma once
@@ -22,15 +22,14 @@ class Frontend {
   const Canvas& canvas() const { return canvas_; }
 
   static constexpr uint32_t DEBOUNCE_MS = 25;
-  static constexpr uint32_t LONG_MS = 700;
   static constexpr uint32_t REPEAT_DELAY_MS = 500;
   static constexpr uint32_t REPEAT_MS = 120;
   static constexpr uint32_t REFRESH_MS = 250;
 
  private:
   struct Button {
-    bool stable = false, raw = false, longSent = false, swallow = false;
-    uint32_t rawSince = 0, downSince = 0, nextRepeat = 0;
+    bool stable = false, raw = false, swallow = false;
+    uint32_t rawSince = 0, nextRepeat = 0;
   };
   void key(Key k, Press p, uint32_t now);
   void power(bool on);

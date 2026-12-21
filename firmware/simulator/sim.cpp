@@ -17,12 +17,13 @@ static double g_nextMeasure = 0, g_nextControl = 0;
 static int g_saves = 0;
 
 // ------------------------------------------------------------ Platten-Modell
-enum FaultSim { F_NONE = 0, F_NTC_OPEN, F_NTC_SHORT, F_HEATER_DEAD, F_SENSOR_LOOSE, F_UNPLUGGED };
+enum FaultSim { F_NONE = 0, F_NTC_OPEN, F_NTC_SHORT, F_HEATER_DEAD, F_SENSOR_LOOSE };
 struct Plate {
   double Tp = 18, Tl = 18, Ts = 18;  // Platte, Schale, Fühler
   double Cp = 700, Cl = 4500, G12 = 3.5, Gpa = 0.8, Gla = 1.5;
   double onTime = 0, total = 0;      // für die Anzeige der mittleren Leistung
   int fault = F_NONE;
+  bool plugged = true;
 };
 static Plate g_pl[NCH];
 static double g_ambient = 18;
@@ -41,7 +42,7 @@ static void plantStep(double dt) {
   for (int i = 0; i < NCH; i++) {
     Plate& p = g_pl[i];
     bool on = scheduleIsOn(g_sched, i, (float)phase);
-    double P = (on && p.fault != F_HEATER_DEAD && p.fault != F_UNPLUGGED) ? g_set.heaterWatt : 0;
+    double P = (on && p.fault != F_HEATER_DEAD && p.plugged) ? g_set.heaterWatt : 0;
     double q12 = p.G12 * (p.Tp - p.Tl);
     p.Tp += (P - q12 - p.Gpa * (p.Tp - g_ambient)) / p.Cp * dt;
     p.Tl += (q12 - p.Gla * (p.Tl - g_ambient)) / p.Cl * dt;
@@ -61,8 +62,9 @@ static void advance(double seconds) {
       bool ok[NCH];
       for (int i = 0; i < NCH; i++) {
         ok[i] = !g_adcFail;
+        if (!g_pl[i].plugged) { v[i] = g_set.ntc.vcc * 0.9995f; continue; }
         switch (g_pl[i].fault) {
-          case F_NTC_OPEN: case F_UNPLUGGED: v[i] = g_set.ntc.vcc * 0.9995f; break;
+          case F_NTC_OPEN: v[i] = g_set.ntc.vcc * 0.9995f; break;
           case F_NTC_SHORT: v[i] = 0.0005f; break;
           default: v[i] = ntcVolts(g_pl[i].Ts);
         }
@@ -82,16 +84,8 @@ static void advance(double seconds) {
 // ------------------------------------------------------------ Verbindung zum Frontend
 class SimActions : public UiActions {
  public:
-  void setSetpoint(int ch, float sp) override { g_set.setpoint[ch] = sp; g_set.sanitize(); g_saves++; }
-  void setEnabled(int ch, bool en) override {
-    if (en && !g_set.enabled[ch]) g_ctl.onEnable(ch);
-    g_set.enabled[ch] = en; g_saves++;
-  }
-  void setMaxPower(int ch, float f) override { g_set.maxPower[ch] = f; g_set.sanitize(); g_saves++; }
-  bool acknowledge(int ch) override { return g_ctl.acknowledge(ch, g_set); }
-  void setOverTemp(float t) override { g_set.guard.overTemp = t; g_set.sanitize(); g_saves++; }
-  void setBrightness(int b) override { g_set.brightness = b; g_saves++; }
-  void setDisplayTimeout(int s) override { g_set.displayTimeout = s; g_saves++; }
+  void setSetpoint(float sp) override { g_set.setpoint = sp; g_set.sanitize(); g_saves++; }
+  bool acknowledge() override { return g_ctl.acknowledge(-1, g_set); }
 };
 
 static uint8_t g_screen[Canvas::W * Canvas::H];
@@ -114,21 +108,13 @@ class SimHw : public FrontendHw {
     UiSnapshot u = {};
     for (int i = 0; i < NCH; i++) {
       u.ch[i].temp = g_ctl.st.ch[i].temp;
-      u.ch[i].setpoint = g_set.setpoint[i];
-      u.ch[i].duty = g_ctl.st.ch[i].duty;
-      u.ch[i].maxPower = g_set.maxPower[i];
-      u.ch[i].enabled = g_set.enabled[i];
+      u.ch[i].plugged = g_ctl.st.ch[i].plugged;
       u.ch[i].fault = g_ctl.st.ch[i].fault;
     }
-    u.totalWatt = g_ctl.st.totalWatt;
-    u.powerLimited = g_ctl.st.powerLimited;
-    u.overTemp = g_set.guard.overTemp;
+    u.setpoint = g_set.setpoint;
+    u.setpointMax = fminf(SETPOINT_MAX, g_set.guard.overTemp - OVERTEMP_GAP);
     u.brightness = g_set.brightness;
     u.displayTimeout = g_set.displayTimeout;
-    u.budgetWatt = g_set.psuWatt * g_set.budgetPct / 100.0f;
-    u.maxConcurrent = g_set.maxConcurrent();
-    u.uptime = g_ctl.st.uptime;
-    u.version = "Simulator";
     return u;
   }
 };
@@ -145,6 +131,7 @@ EMSCRIPTEN_KEEPALIVE void sim_init(double nowMs) {
   g_set.sanitize();
   g_ctl = Controller();
   for (auto& p : g_pl) p = Plate();
+  g_pl[2].plugged = g_pl[3].plugged = false;  // Start: Platten 1 und 2 gesteckt
   g_simTime = g_nextMeasure = g_nextControl = 0;
   advance(1.0);  // erste Messwerte
   delete g_front;
@@ -167,8 +154,8 @@ EMSCRIPTEN_KEEPALIVE double sim_time() { return g_simTime; }
 EMSCRIPTEN_KEEPALIVE int sim_saves() { return g_saves; }
 EMSCRIPTEN_KEEPALIVE double sim_total_watt() { return g_ctl.st.totalWatt; }
 
-// what: 0 Platte, 1 Schale, 2 Fühler (Regler), 3 Heizleistung 0..1, 4 Sollwert, 5 an,
-//       6 Fehlercode, 7 simulierte Störung
+// what: 0 Platte, 1 Schale, 2 Fühler (Regler), 3 Heizleistung 0..1, 4 Sollwert,
+//       5 als gesteckt erkannt, 6 Fehlercode, 7 simulierte Störung, 8 simuliert gesteckt, 9 Restzeit s
 EMSCRIPTEN_KEEPALIVE double sim_channel(int ch, int what) {
   const Plate& p = g_pl[ch];
   switch (what) {
@@ -176,16 +163,22 @@ EMSCRIPTEN_KEEPALIVE double sim_channel(int ch, int what) {
     case 1: return p.Tl;
     case 2: return g_ctl.st.ch[ch].temp;
     case 3: return g_ctl.st.ch[ch].duty;
-    case 4: return g_set.setpoint[ch];
-    case 5: return g_set.enabled[ch];
+    case 4: return g_set.setpoint;
+    case 5: return g_ctl.st.ch[ch].plugged;
     case 6: return (int)g_ctl.st.ch[ch].fault;
     case 7: return p.fault;
+    case 8: return p.plugged;
+    case 9: return g_set.guard.maxRunSeconds - g_ctl.st.ch[ch].runSeconds;
   }
   return 0;
 }
 
 EMSCRIPTEN_KEEPALIVE const char* sim_fault_text(int ch) { return faultText(g_ctl.st.ch[ch].fault); }
 EMSCRIPTEN_KEEPALIVE void sim_set_fault(int ch, int f) { g_pl[ch].fault = f; }
+EMSCRIPTEN_KEEPALIVE void sim_set_plugged(int ch, int on) {
+  if (on && !g_pl[ch].plugged) g_pl[ch].Tp = g_pl[ch].Ts = g_ambient;  // kalte Platte
+  g_pl[ch].plugged = on != 0;
+}
 EMSCRIPTEN_KEEPALIVE void sim_set_adc_fail(int f) { g_adcFail = f != 0; }
 EMSCRIPTEN_KEEPALIVE void sim_set_ambient(double t) { g_ambient = t; }
 EMSCRIPTEN_KEEPALIVE void sim_set_liquid(int ch, double litres) {
