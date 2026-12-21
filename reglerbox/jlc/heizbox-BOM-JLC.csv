@@ -17,3 +17,7 @@ AO3401A,Q5,SOT-23,C15127
 MP2459GJ,U1,TSOT-23-6,C39578
 TC4427AEOA,"U2,U3",SOIC-8_3.9x4.9mm_P1.27mm,C20551
 ADS1115IDGS,U4,TSSOP-10_3x3mm_P0.5mm,C37593
+"Phoenix MKDS 1,5/2-5,08",J1,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",C480516
+"Phoenix MKDS 1,5/4-5,08","J2,J4,J3,J5","TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",C5443561
+Wannenstecker 2x5 BH254V-10P,J6,IDC-Header_2x05_P2.54mm_Vertical,C492442
+"Buchsenleiste 1x15 2,54 mm 8,5 mm (Nano ESP32)","J7,J8",PinSocket_1x15_P2.54mm_Vertical,C22373901
