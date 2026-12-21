@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heizbox-Simulator</title>
+<meta name="claude:search" content="Simulator der Heizbox, eines Reglers für vier Schalen-Heizplatten in der Dunkelkammer. Man bedient das runde rote Display mit drei Tasten (ab, OK, auf) wie am Gerät, während simulierte Platten aufheizen. Platten lassen sich anstecken und abziehen, Störungen wie Fühlerbruch oder defekte Heizung lassen sich auslösen. Dunkles Gehäuse mit rotem Display, daneben eine Tafel mit Temperaturen und Zeitraffer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0a0a;--panel:#151313;--line:#2a2525;--ink:#efe6e4;--mute:#a59896;--red:#ff3b2f;--redd:#7a1b16}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(16px,4vw)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h1{font-weight:300;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:60ch}
+.lid{position:relative;background:radial-gradient(120% 90% at 30% 15%,#2b2828,#161414 60%,#0f0e0e);border-radius:26px;padding:clamp(22px,4vw,40px) 16px clamp(26px,4vw,40px);box-shadow:0 30px 60px -30px #000,inset 0 1px 0 #3a3535,inset 0 -2px 0 #070606;display:grid;justify-items:center;gap:26px}
+.lid::after{content:"Hammond 1598F · Deckel";position:absolute;right:20px;bottom:12px;font-size:13px;color:#5d5553}
+.bezel{width:min(400px,78vw);aspect-ratio:1;border-radius:50%;padding:4.5%;background:radial-gradient(circle at 35% 30%,#3a3434,#121010 70%);box-shadow:inset 0 3px 8px #000,0 1px 0 #3d3838}
+canvas{width:100%;height:100%;border-radius:50%;background:#000;display:block;image-rendering:pixelated}
+.btns{display:flex;gap:clamp(22px,5vw,44px);align-items:flex-start}
+.btn{display:grid;justify-items:center;gap:8px;color:var(--mute);font-size:14px;user-select:none;-webkit-user-select:none}
+.btn button{width:64px;height:64px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 40% 35%,#3c3838,#1b1919 70%);box-shadow:0 4px 0 #050505,0 6px 14px -4px #000,inset 0 1px 0 #555;touch-action:none;transition:transform .05s}
+.btn button:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.btn button.down{transform:translateY(3px);box-shadow:0 1px 0 #050505,inset 0 2px 6px #000}
+.state{min-height:1.5em;color:var(--mute);font-size:14px;text-align:center}
+.keys{color:var(--mute);font-size:14px;margin:14px 0 0}
+kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--ink)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+section+section{margin-top:16px}
+h2{font-size:17px;font-weight:600;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#1d1a1a;color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--redd);border-color:var(--red)}
+.clock{font-size:32px;font-weight:300;margin-left:auto;font-variant-numeric:tabular-nums}
+label{color:var(--mute);font-size:14px;display:flex;gap:8px;align-items:center}
+select,input{font:inherit;font-size:16px;min-height:44px;background:#1d1a1a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+input{width:5.5em}
+.chs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:480px){.chs{grid-template-columns:minmax(0,1fr)}}
+.ch{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ch b{font-size:15px}
+.t{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:15px}
+.t span:first-child{color:var(--mute)}
+.bar{height:8px;border-radius:4px;background:#241f1f;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red)}
+.err{color:var(--red);font-size:14px;min-height:1.4em}
+.ch select{width:100%}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+@media(prefers-reduced-motion:reduce){.btn button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Heizbox-Simulator</h1>
+    <p class="sub">Derselbe Code wie auf dem Nano ESP32 – Anzeige, Tasten, Regelung und Überwachung – läuft hier im Browser. Nur Platten, Fühler und Display sind nachgebildet.</p>
+    <div class="lid">
+      <div class="bezel"><canvas id="lcd" width="240" height="240" aria-label="Display der Heizbox"></canvas></div>
+      <div class="state" id="dstate"></div>
+      <div class="btns">
+        <div class="btn"><button id="b1" aria-label="Taste ab"></button>ab</div>
+        <div class="btn"><button id="b2" aria-label="Taste OK"></button>OK</div>
+        <div class="btn"><button id="b0" aria-label="Taste auf"></button>auf</div>
+      </div>
+    </div>
+    <p class="keys"><label><input id="real" type="checkbox" style="width:auto;min-height:auto"> Helligkeit wie am Gerät (sehr dunkel, Einstellung „Helligkeit“ im Menü)</label></p>
+    <p class="keys">Tastatur: <kbd>↓</kbd> ab, <kbd>Enter</kbd> OK, <kbd>↑</kbd> auf. Auf/ab ändert die Zieltemperatur für alle Platten (halten = schnell), OK übernimmt sie. Ist das Display aus, weckt nur OK. Ohne OK wird die Änderung beim Abschalten des Displays verworfen. OK ohne Änderung quittiert Fehler.</p>
+  </div>
+
+  <div>
+    <section>
+      <h2>Zeitraffer</h2>
+      <div class="row">
+        <div class="seg row" id="speed"></div>
+        <div class="clock" id="clock">0:00:00</div>
+      </div>
+      <p class="note">Tasten und Display laufen immer in Echtzeit, nur die Platten im Zeitraffer. Mit 300× sind die 12 Stunden in 2,4 Minuten um.</p>
+    </section>
+    <section>
+      <h2>Umgebung</h2>
+      <div class="row">
+        <label>Raum <input id="amb" type="number" step="1" value="18"> °C</label>
+        <label>Netzteil <select id="psu"><option value="350">350 W (UHP-350)</option><option value="200">200 W (Test Limit)</option><option value="100">100 W (Test Limit)</option></select></label>
+        <label><input id="adc" type="checkbox" style="width:auto;min-height:auto"> ADS1115 ausgefallen</label>
+      </div>
+      <p class="note" id="watt"></p>
+    </section>
+    <section>
+      <h2>Platten</h2>
+      <div class="chs" id="chs"></div>
+      <p class="note">Platte = Alu-Deckel an der Heizfolie, Schale = Flüssigkeit. Das Modell ist geschätzt (700 J/K Platte, Schale mit Flüssigkeit, 18 °C Raum).</p>
+    </section>
+  </div>
+</main>
+
+<script>/*SIM_JS*/</script>
+<script>
+{
+  const SPEEDS = [1, 10, 60, 300];
+  const FAULTS = ["keine Störung", "Fühler offen (Kabelbruch)", "Fühler kurzgeschlossen", "Heizung defekt", "Fühler lose (misst Raum)"];
+  const LITRES = [0.5, 1, 2];
+  let speed = 10, buttons = 0, M = null;
+
+  const $ = id => document.getElementById(id);
+  $("speed").innerHTML = SPEEDS.map(s => `<button data-s="${s}" aria-pressed="${s === speed}">${s}×</button>`).join("");
+  $("speed").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    speed = +b.dataset.s;
+    for (const x of $("speed").children) x.setAttribute("aria-pressed", x === b);
+  });
+
+  $("chs").innerHTML = [0, 1, 2, 3].map(i => `
+    <div class="ch">
+      <label style="color:var(--ink);font-size:15px;font-weight:600"><input id="g${i}" type="checkbox" style="width:auto;min-height:auto" ${i < 2 ? "checked" : ""}> Kanal ${i + 1}: Platte gesteckt</label>
+      <div class="t"><span>Fühler (Regler)</span><span id="ts${i}">–</span></div>
+      <div class="t"><span>Platte</span><span id="tp${i}">–</span></div>
+      <div class="t"><span>Schale</span><span id="tl${i}">–</span></div>
+      <div class="t"><span>Heizung (nur Simulator)</span><span id="pw${i}">–</span></div>
+      <div class="t"><span>Restzeit bis 12-h-Abschaltung</span><span id="rt${i}">–</span></div>
+      <div class="bar"><i id="bar${i}"></i></div>
+      <div class="err" id="er${i}"></div>
+      <select id="f${i}" aria-label="Störung Kanal ${i + 1}">${FAULTS.map((f, k) => `<option value="${k}">${f}</option>`).join("")}</select>
+      <select id="l${i}" aria-label="Flüssigkeit Kanal ${i + 1}">${LITRES.map(l => `<option value="${l}" ${l === 1 ? "selected" : ""}>Schale mit ${String(l).replace(".", ",")} l</option>`).join("")}</select>
+    </div>`).join("");
+
+  // ---- Tasten: Maus, Touch, Tastatur
+  const setBit = (i, on) => {
+    buttons = on ? buttons | (1 << i) : buttons & ~(1 << i);
+    $("b" + i).classList.toggle("down", on);
+  };
+  for (let i = 0; i < 3; i++) {
+    const b = $("b" + i);
+    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); setBit(i, true); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => setBit(i, false));
+    b.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); e.stopPropagation(); setBit(i, true); } });
+    b.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.stopPropagation(); setBit(i, false); } });
+  }
+  const KEYMAP = { ArrowUp: 0, ArrowDown: 1, Enter: 2 };
+  addEventListener("keydown", e => {
+    if (!(e.key in KEYMAP) || /INPUT|SELECT/.test(e.target.tagName)) return;
+    e.preventDefault(); if (!e.repeat) setBit(KEYMAP[e.key], true);
+  });
+  addEventListener("keyup", e => { if (e.key in KEYMAP) setBit(KEYMAP[e.key], false); });
+  addEventListener("blur", () => { for (let i = 0; i < 3; i++) setBit(i, false); });
+
+  // ---- Display: gleiche Umrechnung wie display.cpp (5-Bit-Rot, Helligkeit 1..10)
+  const ctx = $("lcd").getContext("2d");
+  const img = ctx.createImageData(240, 240);
+  let lastFrame = -1, lastOn = -1;
+  $("real").addEventListener("change", () => { lastFrame = -1; });
+  function draw() {
+    const on = M._sim_display_on(), frame = M._sim_frames();
+    if (on === lastOn && frame === lastFrame) return;
+    lastOn = on; lastFrame = frame;
+    const br = $("real").checked ? M._sim_brightness() : 10;
+    const maxR = Math.max(1, Math.floor((31 * br * br + 50) / 100));
+    const lut = new Uint8Array(256);
+    for (let v = 1; v < 256; v++) lut[v] = Math.round(Math.max(1, Math.floor((v * maxR + 127) / 255)) * 255 / 31);
+    const src = M.HEAPU8.subarray(M._sim_screen(), M._sim_screen() + 240 * 240), d = img.data;
+    for (let i = 0; i < src.length; i++) { const o = i * 4; d[o] = on ? lut[src[i]] : 0; d[o + 1] = 0; d[o + 2] = 0; d[o + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    $("dstate").textContent = on ? "" : "Display aus (Versorgung getrennt) – OK weckt es";
+  }
+
+  const fmt = t => Number.isFinite(t) ? t.toFixed(1).replace(".", ",") + " °C" : "–";
+  function panel() {
+    const s = M._sim_time();
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = Math.floor(s) % 60;
+    $("clock").textContent = `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    $("watt").textContent = `Heizleistung gesamt im Mittel: ${Math.round(M._sim_total_watt())} W`;
+    for (let i = 0; i < 4; i++) {
+      const c = w => M._sim_channel(i, w);
+      $("ts" + i).textContent = fmt(c(2));
+      $("tp" + i).textContent = fmt(c(0));
+      $("tl" + i).textContent = fmt(c(1));
+      const p = c(3);
+      $("pw" + i).textContent = c(5) ? `${Math.round(p * 100)} %  (Ziel ${fmt(c(4))})` : "aus";
+      const r = Math.max(0, c(9));
+      $("rt" + i).textContent = c(5) ? `${Math.floor(r / 3600)}:${String(Math.floor(r / 60) % 60).padStart(2, "0")} h` : "–";
+      $("bar" + i).style.width = (p * 100) + "%";
+      $("er" + i).textContent = c(6) ? M.UTF8ToString(M._sim_fault_text(i)) : "";
+    }
+  }
+
+  HeizboxSim().then(mod => {
+    M = mod;
+    M._sim_init(performance.now());
+    for (let i = 0; i < 4; i++) {
+      $("f" + i).addEventListener("change", e => M._sim_set_fault(i, +e.target.value));
+      $("g" + i).addEventListener("change", e => M._sim_set_plugged(i, e.target.checked ? 1 : 0));
+      $("l" + i).addEventListener("change", e => M._sim_set_liquid(i, +e.target.value));
+    }
+    $("amb").addEventListener("input", e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) M._sim_set_ambient(v); });
+    $("psu").addEventListener("change", e => M._sim_set_psu(+e.target.value));
+    $("adc").addEventListener("change", e => M._sim_set_adc_fail(e.target.checked ? 1 : 0));
+    let last = performance.now(), lastPanel = 0;
+    const loop = now => {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      M._sim_tick(now, buttons, dt * speed);
+      draw();
+      if (now - lastPanel > 200) { lastPanel = now; panel(); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>
