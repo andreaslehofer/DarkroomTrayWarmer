@@ -20,7 +20,7 @@ struct Settings {
 
   // Display
   uint8_t brightness = 4;      // 1 … 10
-  uint16_t displayTimeout = 30;  // s, 0 = nie aus
+  uint16_t displayTimeout = 0;  // s, 0 = nie aus. Vorerst immer an (Helligkeit testen), später z. B. 30
   uint8_t rotation = 0;        // 0 … 3
   bool bgr = true;             // Farbreihenfolge des Panels (rot erscheint blau -> umschalten)
 

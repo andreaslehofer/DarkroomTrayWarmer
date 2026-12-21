@@ -40,27 +40,28 @@ void Ui::render(Canvas& c, const UiSnapshot& s, uint32_t now) {
   char buf[16];
   c.clear();
 
-  // Zieltemperatur, groß in der Mitte oben
+  // Zieltemperatur oben; nach auf/ab blinkt sie bis OK
   bool blink = pending_ && (now / 400) % 2;
-  c.text(120, 44, pending_ ? "OK = übernehmen" : "Ziel", FONT_S, pending_ ? INK_FULL : INK_FAINT, Align::Center);
+  if (pending_) c.text(120, 30, "OK = übernehmen", FONT_S, INK_FULL, Align::Center);
   fmtTemp(buf, sizeof buf, pending_ ? value_ : s.setpoint);
-  int w = c.text(116, 104, buf, FONT_XL, blink ? INK_DIM : INK_FULL, Align::Center);
-  c.text(116 + w / 2 + 2, 82, "°C", FONT_S, INK_DIM);
+  int w = c.text(116, 72, buf, FONT_L, blink ? INK_DIM : INK_FULL, Align::Center);
+  c.text(116 + w / 2 + 2, 56, "°C", FONT_S, INK_DIM);
 
-  // 4 Platten im Quadrat
+  // Tabelle 2 × 2 mit den Platten 1 2 / 3 4
+  const int gx = 120, gy = 152;
+  c.fillRect(30, gy, 180, 2, INK_FAINT);
+  c.fillRect(gx - 1, 92, 2, 122, INK_FAINT);
   for (int i = 0; i < NCH; i++) {
     const UiChannel& ch = s.ch[i];
-    int cx = i % 2 ? 166 : 74;
-    int y = i < 2 ? 160 : 200;
-    snprintf(buf, sizeof buf, "%d", i + 1);
-    c.text(cx - 40, y, buf, FONT_S, INK_FAINT, Align::Center);
+    int cx = i % 2 ? gx + 48 : gx - 48;
+    int y = i < 2 ? gy - 16 : gy + 44;
     if (ch.fault != Fault::None) {
-      c.text(cx + 8, y, faultCode(ch.fault), FONT_M, INK_FULL, Align::Center);
+      c.text(cx, y, faultCode(ch.fault), FONT_M, INK_FULL, Align::Center);
     } else if (!ch.plugged) {
-      c.text(cx + 8, y, "--", FONT_M, INK_FAINT, Align::Center);
+      c.text(cx, y, "--", FONT_L, INK_FAINT, Align::Center);
     } else {
       fmtTemp(buf, sizeof buf, ch.temp);
-      c.text(cx + 8, y, buf, FONT_M, INK_FULL, Align::Center);
+      c.text(cx, y, buf, FONT_L, INK_FULL, Align::Center);
     }
   }
 }
