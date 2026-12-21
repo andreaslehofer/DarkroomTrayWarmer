@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heizplatte 360 × 240 – 3D-Detail</title>
+<meta name="claude:search" content="Interaktives 3D-Detailmodell einer wasserdichten Heizplatte 360 × 240 mm für Entwicklerschalen in der Dunkelkammer. Man dreht das Modell, zieht die Schichten auseinander und blendet den Alu-Deckel aus: Acryl-Wanne, Kautschukdämmung, Polyimid-Heizfolie mit NTC und Thermoschalter, Kabelverschraubung, Verguss und GX16-Stecker. Explosionszeichnung mit Beschriftungen auf dunklem, rötlichem Grund.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151012;--bg2:#1e1719;--ink:#f3ebe8;--mut:#b9aaa6;--red:#e0442f;--amber:#e8a33c;--line:#3a2e30}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mut);font-size:17px}
+#stage{position:relative;height:min(72vh,680px);min-height:420px;background:radial-gradient(ellipse at 50% 40%,#3a1c1a 0%,#1a1214 62%,#120d0f 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(10px,-50%);font-size:13px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px #000;transition:opacity .2s}
+.lab::before{content:"";position:absolute;left:-10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0008}
+.lab b{font-weight:600;display:block}
+.lab span{color:var(--mut)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.ctl label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.views{display:flex;flex-wrap:wrap;gap:8px}
+input[type=range]{width:min(280px,60vw);accent-color:var(--red);height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--red)}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+.fig{display:flex;flex-wrap:wrap;gap:18px 34px;margin:6px 0 4px}
+.fig div{font-size:14px;color:var(--mut)}
+.fig b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-weight:800}
+.fig .hot b{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px 48px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row div:last-child{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.row small{display:block;color:var(--mut);font-size:14px}
+.bar{height:var(--h);min-height:3px;background:var(--c);border-radius:2px;margin-top:5px}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:8px;max-width:68ch}
+a{color:var(--amber)}
+.pin{display:grid;grid-template-columns:44px 80px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pin i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c);box-shadow:0 0 0 1px #fff4}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>Eine Heizplatte, Schicht für Schicht</h1>
+<p class="lead">360 × 240 mm, 21,5 mm hoch, 70 W bei 24 V. Oben Alu, darunter die Heizfolie, Dämmung und eine aus einem Stück gefräste Acryl-Wanne, in die der Deckel eingelassen ist. Das Kabel ist ohne Verschraubung eingeführt und innen vergossen.</p>
+<div class="fig">
+<div><b>360 × 240</b>Platte in mm</div>
+<div><b>≈ 21,5 mm</b>Bauhöhe mit Füßen</div>
+<div class="hot"><b>24 V · 70 W</b>Heizfolie, ca. 8,2 Ω</div>
+<div><b>70 °C</b>Thermoschalter öffnet</div>
+</div>
+</div>
+</header>
+
+<div id="stage"><div id="load">3D-Modell wird geladen …</div><div id="labels"></div></div>
+
+<section class="band">
+<div class="wrap">
+<div class="ctl">
+<label for="ex">Schichten auseinanderziehen <input id="ex" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+<label for="lid"><input id="lid" type="checkbox"> Alu-Deckel ausblenden</label>
+<label for="lb"><input id="lb" type="checkbox" checked> Beschriftungen</label>
+</div>
+<div class="views" role="group" aria-label="Ansicht">
+<button data-v="all" aria-pressed="true">Gesamt</button>
+<button data-v="con" aria-pressed="false">Anschlussecke</button>
+<button data-v="bot" aria-pressed="false">Unterseite</button>
+<button data-v="side" aria-pressed="false">Seitenansicht</button>
+</div>
+<p class="hint">Ziehen dreht, Mausrad oder zwei Finger zoomen. Höhen sind maßstäblich, nur der Abstand der Schichten in der Explosion nicht.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid">
+<div>
+<h2>Aufbau von oben nach unten</h2>
+<div id="stack"></div>
+</div>
+<div>
+<h2>Kabel zur Reglerbox</h2>
+<p>PUR 4 × 0,5 mm², 2,5 m, am Ende ein GX16-4-Stecker. Die Thermosicherung sitzt in der Platte in Reihe mit der Heizung und braucht keine eigene Ader.</p>
+<div id="pins"></div>
+<h2 style="margin-top:28px">Worauf es bei der Dichtheit ankommt</h2>
+<ul>
+<li>Wanne aus einem Stück, also keine Klebenähte. Der Deckel liegt bündig im Falz, rundum bleibt 2 mm Acryl stehen. Die 1-mm-Fuge wird mit MS-Polymer gefüllt und glatt abgezogen. Keine Schrauben, also keine Löcher.</li>
+<li>Keine Verschraubung: Das PUR-Kabel geht durch eine 6,5-mm-Bohrung in die Anschlusskammer, bekommt dort einen Kabelbinder als Zugentlastung und wird mit PU vergossen. PU haftet am PUR-Mantel.</li>
+<li>Vor dem Einsatz warm machen und in kaltes Wasser legen: Bläschen zeigen jede undichte Stelle.</li>
+</ul>
+<p class="hint" style="margin-top:14px">Alle Maße und die Teileliste stehen im <a href="https://claude.ai/artifact/BpiuRTMdHRBbuKVDi3uTCf">Bauplan</a>.</p>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const layers=[
+ ["Alu-Deckel","EN AW-5754, eloxiert, 354 × 234, im Falz eingelassen","3 mm",3,"#c9ccd0"],
+ ["Kleberaupe","MS-Polymer im Falz, Fuge 1 mm rundum","0,5 mm",0.5,"#6b6f74"],
+ ["Heizfolie","PI 340 × 220, 3M 468MP, NTC + Thermoschalter","0,3 mm",0.3,"#d98a2b"],
+ ["Dämmung","Kautschukschaum 13 mm, auf 12 mm gepresst","12 mm",12,"#2b2b2e"],
+ ["Acryl-Wanne","aus einem Stück gefräst, Boden 3 mm, 2 mm Rand um den Deckel","19 mm",19,"#9fc6d6"],
+ ["Gummifüße","6 Stück, Ø 20 × 3 mm, 0,5 mm eingelassen","2,5 mm",2.5,"#111"]];
+document.getElementById('stack').innerHTML=layers.map(l=>`<div class="row"><div>${l[0]}<small>${l[1]}</small><div class="bar" style="--h:${Math.max(3,l[3]*2.4)}px;--c:${l[4]}"></div></div><div>${l[2]}</div></div>`).join('')+`<div class="row"><div><b>gesamt</b></div><div><b style="color:var(--ink)">≈ 21,5 mm</b></div></div>`;
+const pins=[["1","braun","#8a5a2b","Heizung +24 V"],["2","weiß","#f2f2f2","Heizung Rückleiter, über Thermoschalter"],["3","blau","#2f6fd6","NTC 10k B3950"],["4","schwarz","#111","NTC 10k B3950"]];
+document.getElementById('pins').innerHTML=pins.map(p=>`<div class="pin"><div>Pin ${p[0]}</div><div><i style="--c:${p[2]}"></i>${p[1]}</div><div>${p[3]}</div></div>`).join('');
+
+const stage=document.getElementById('stage');
+if(!window.THREE||!THREE.OrbitControls){document.getElementById('load').textContent='3D-Bibliothek konnte nicht geladen werden.';}
+else{
+document.getElementById('load').remove();
+const T=THREE;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;
+stage.prepend(R.domElement);
+const S=new T.Scene();
+const cam=new T.PerspectiveCamera(32,1,5,6000);
+const ctl=new T.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=80;ctl.maxDistance=1600;
+S.add(new T.HemisphereLight(0xfff0ea,0x2a1a1a,0.55));
+const sun=new T.DirectionalLight(0xffffff,0.8);sun.position.set(-300,700,400);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-400,right:400,top:400,bottom:-400,near:10,far:2000});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;S.add(sun);
+const fill=new T.DirectionalLight(0xffd0c0,0.35);fill.position.set(400,200,-300);S.add(fill);
+const safe=new T.PointLight(0xff3a20,0.6,1600);safe.position.set(350,300,-350);S.add(safe);
+
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.6,metalness:0},o));
+const add=(geo,m,par,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o;};
+const box=(w,h,d,m,par,x,y,z)=>add(new T.BoxGeometry(w,h,d),m,par,x,y,z);
+
+// Boden der Szene
+const ground=new T.Mesh(new T.PlaneGeometry(4000,4000),new T.ShadowMaterial({opacity:0.45}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+
+// Maße (mm): x = 360 lang, z = 240 breit, y = Höhe
+const W=360,D=240,foot=2.5,base=3,glue=0.5,alu=3;
+const y0=foot, yRim=y0+base, yTop=foot+15.5, yEnd=foot+19; // Taschenboden 6, Falzboden 18,5, Oberkante 22
+const G={};['feet','tub','pot','ins','heat','glue','alu','gland'].forEach(k=>{G[k]=new T.Group();S.add(G[k]);});
+
+// Füße
+const mFoot=M(0x101010,{roughness:0.95});
+[[-155,-95],[155,-95],[-155,95],[155,95],[0,-95],[0,95]].forEach(([x,z])=>add(new T.CylinderGeometry(10,10,3,28),mFoot,G.feet,x,1.5,z));
+
+// Acryl-Wanne, einteilig gefräst: außen R6, Falz 356 x 236 R4, Tasche 344 x 224 R3, Rand 2 mm
+const mAcr=new T.MeshPhysicalMaterial({color:0xbfe2ee,roughness:0.08,metalness:0,transparent:true,opacity:0.32,clearcoat:1,side:T.DoubleSide,depthWrite:false});
+const mAcrEdge=new T.LineBasicMaterial({color:0xd9f2fa,transparent:true,opacity:0.65});
+const rr=(w,d,r,path)=>{const P=path||new T.Shape(),x=w/2,z=d/2;P.moveTo(-x+r,-z);P.lineTo(x-r,-z);P.quadraticCurveTo(x,-z,x,-z+r);P.lineTo(x,z-r);P.quadraticCurveTo(x,z,x-r,z);P.lineTo(-x+r,z);P.quadraticCurveTo(-x,z,-x,z-r);P.lineTo(-x,-z+r);P.quadraticCurveTo(-x,-z,-x+r,-z);return P;};
+const slab=(sh,h,y)=>{const m=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:8}),mAcr);m.rotation.x=-Math.PI/2;m.position.y=y;G.tub.add(m);
+ const e=new T.LineSegments(new T.EdgesGeometry(m.geometry,25),mAcrEdge);e.rotation.copy(m.rotation);e.position.copy(m.position);G.tub.add(e);};
+const ring=(w1,d1,r1,w2,d2,r2)=>{const S1=rr(w1,d1,r1);S1.holes.push(rr(w2,d2,r2,new T.Path()));return S1;};
+const acr=(w,h,d,x,y,z)=>{const b=box(w,h,d,mAcr,G.tub,x,y,z);b.castShadow=false;const e=new T.LineSegments(new T.EdgesGeometry(b.geometry),mAcrEdge);e.position.copy(b.position);G.tub.add(e);return b;};
+const PW=344,PD=224,pH=yTop-yRim;
+slab(rr(W,D,6),base,y0);
+slab(ring(W,D,6,PW,PD,3),pH,yRim);
+slab(ring(W,D,6,356,236,4),yEnd-yTop,yTop);
+// Anschlusskammer in der Ecke: innen 40 x 35
+const CW=40,CD=35,cx0=-PW/2,cx1=cx0+CW,cz0=-PD/2,cz1=cz0+CD;
+acr(3,pH-1,CD+3,cx1+1.5,yRim+(pH-1)/2,cz0+(CD+3)/2);
+acr(CW,pH-1,3,(cx0+cx1)/2,yRim+(pH-1)/2,cz1+1.5);
+const gz=(cz0+cz1)/2, gy=foot+7;
+
+// Verguss in der Kammer
+const mPot=new T.MeshStandardMaterial({color:0x7a4a1c,roughness:0.35,transparent:true,opacity:0.8});
+box(CW,10,CD,mPot,G.pot,(cx0+cx1)/2,yRim+5,gz);
+
+// Dämmung mit Ausschnitt an der Kammerecke und Löchern für NTC und Thermoschalter
+const iw=PW,id=PD;
+const sh=new T.Shape();
+const nx=CW+3,nz=CD+3;sh.moveTo(-iw/2+nx,-id/2);sh.lineTo(iw/2,-id/2);sh.lineTo(iw/2,id/2);sh.lineTo(-iw/2,id/2);sh.lineTo(-iw/2,-id/2+nz);sh.lineTo(-iw/2+nx,-id/2+nz);sh.lineTo(-iw/2+nx,-id/2);
+const thX=40,ntcX=-40;
+const h1=new T.Path();h1.absarc(thX,0,11,0,Math.PI*2,true);sh.holes.push(h1);
+const h2=new T.Path();h2.moveTo(ntcX-6,-6);h2.lineTo(ntcX-6,6);h2.lineTo(ntcX+6,6);h2.lineTo(ntcX+6,-6);h2.lineTo(ntcX-6,-6);sh.holes.push(h2);
+const ins=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:12,bevelEnabled:false}),M(0x232326,{roughness:0.98}));
+ins.rotation.x=Math.PI/2;ins.position.y=yRim+12;ins.castShadow=ins.receiveShadow=true;G.ins.add(ins);
+
+// Heizfolie mit Mäander-Textur
+const cv=document.createElement('canvas');cv.width=1360;cv.height=880;const g=cv.getContext('2d');
+g.fillStyle='#c9741f';g.fillRect(0,0,1360,880);
+g.strokeStyle='#f0b25a';g.lineWidth=7;g.beginPath();
+const n=34,x0=40,x1=1320;for(let i=0;i<n;i++){const y=40+i*(800/(n-1));if(i===0)g.moveTo(x0,y);g.lineTo(i%2?x0:x1,y);if(i<n-1)g.lineTo(i%2?x0:x1,40+(i+1)*(800/(n-1)));}
+g.stroke();
+g.fillStyle='#e9c48a';g.fillRect(8,780,70,90);g.fillRect(8,690,70,70);
+const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;
+const yHeat=yTop-0.3;
+const film=box(340,0.3,220,M(0xffffff,{map:tex,roughness:0.45}),G.heat,0,yHeat,0);
+// NTC (0805) und Thermoschalter KSD9700 an der Unterseite
+box(2,1,1.25,M(0x222222),G.heat,ntcX,yHeat-0.65,0);
+box(8,0.4,8,M(0xc9a86a,{metalness:0.6,roughness:0.4}),G.heat,ntcX,yHeat-0.35,0);
+const ksd=add(new T.CylinderGeometry(8,8,4.5,28),M(0x1a1a1a,{roughness:0.5}),G.heat,thX,yHeat-2.4,0);
+add(new T.CylinderGeometry(8.6,8.6,0.6,28),M(0xb8bcc2,{metalness:0.8,roughness:0.3}),G.heat,thX,yHeat-0.4,0);
+// Litzen von der Folienecke in die Kammer
+const mR=M(0xc0261f),mB=M(0x151515),mW=M(0xe8e8e8),mBl=M(0x2f6fd6),mBr=M(0x8a5a2b);
+const lead=(pts,m,par)=>{const t=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),24,0.9,6),m);t.castShadow=true;par.add(t);};
+const fx=-165,fz=-105;
+[[mR,-2],[mB,1],[mW,4],[mB,7]].forEach(([m,o])=>lead([[fx+o,yHeat-0.3,fz+20],[fx+o,yHeat-3,fz+12],[fx+o+2,yRim+7,gz+2],[cx0+4,yRim+5,gz+o*0.6-2]],m,G.heat));
+
+// Kleberaupe auf dem Rand
+const mGlue=M(0x5d6166,{roughness:0.8});
+const gl=(w,d,x,z)=>box(w,glue,d,mGlue,G.glue,x,yTop+glue/2,z);
+gl(350,3,0,115);gl(350,3,0,-115);gl(3,224,175,0);gl(3,224,-175,0);
+
+// Alu-Deckel mit runden Ecken
+const rs=new T.Shape(),r=3.5,hw=177,hd=117;
+rs.moveTo(-hw+r,-hd);rs.lineTo(hw-r,-hd);rs.quadraticCurveTo(hw,-hd,hw,-hd+r);rs.lineTo(hw,hd-r);rs.quadraticCurveTo(hw,hd,hw-r,hd);rs.lineTo(-hw+r,hd);rs.quadraticCurveTo(-hw,hd,-hw,hd-r);rs.lineTo(-hw,-hd+r);rs.quadraticCurveTo(-hw,-hd,-hw+r,-hd);
+const aluM=new T.Mesh(new T.ExtrudeGeometry(rs,{depth:alu,bevelEnabled:true,bevelThickness:0.3,bevelSize:0.3,bevelSegments:2}),M(0xa9aeb5,{metalness:0.55,roughness:0.62}));
+aluM.rotation.x=-Math.PI/2;aluM.position.y=yTop+glue;aluM.castShadow=aluM.receiveShadow=true;G.alu.add(aluM);
+
+// Kabeldurchführung Ø 6,5 ohne Verschraubung, außen Knickschutz aus Kleber-Schrumpfschlauch
+const gx=-W/2;
+const sl=add(new T.CylinderGeometry(3.6,3.6,18,20),M(0x1c1c1e,{roughness:0.45}),G.gland,gx-9,gy,gz);sl.rotation.z=Math.PI/2;
+const cabPts=[[gx-2,gy,gz],[gx-45,gy,gz],[gx-85,6,gz-10],[gx-110,6,gz-60],[gx-120,6,gz-110]].map(p=>new T.Vector3(...p));
+const cab=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cabPts),60,2.9,12),M(0x3a3d42,{roughness:0.7}));cab.castShadow=true;G.gland.add(cab);
+// GX16-4 Stecker am Kabelende
+const end=cabPts[cabPts.length-1],dir=end.clone().sub(cabPts[cabPts.length-2]).normalize();
+const plug=new T.Group();G.gland.add(plug);plug.position.copy(end);plug.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);
+const mNi=M(0xb0b4ba,{metalness:0.85,roughness:0.3});
+add(new T.CylinderGeometry(4.5,7,14,24),M(0x111111),plug,0,7,0);
+add(new T.CylinderGeometry(9.5,9.5,26,32),mNi,plug,0,27,0);
+const knurl=add(new T.CylinderGeometry(10.2,10.2,10,32),M(0x9da1a7,{metalness:0.8,roughness:0.5}),plug,0,44,0);
+
+// Explosion
+const EX={feet:0,tub:0,pot:0.35,ins:1,heat:2,glue:2.6,alu:3.3,gland:0};
+let k=0;
+const lidCb=document.getElementById('lid'),exR=document.getElementById('ex'),lbCb=document.getElementById('lb');
+const apply=()=>{k=+exR.value*60;for(const g in EX)G[g].position.y=EX[g]*k;G.alu.visible=G.glue.visible=!lidCb.checked;};
+exR.addEventListener('input',apply);lidCb.addEventListener('change',apply);apply();
+
+// Beschriftungen
+const L=[
+ ["Alu-Deckel 3 mm","EN AW-5754, eloxiert",()=>[120,yTop+glue+alu+EX.alu*k,-60],'alu'],
+ ["Heizfolie 340 × 220","PI, 24 V 70 W, 3M 468MP",()=>[170,yHeat+EX.heat*k,0],'heat'],
+ ["Thermoschalter KSD9700","öffnet bei 70 °C, ca. 80 mm neben dem NTC",()=>[thX,yHeat-4+EX.heat*k,0],'inner'],
+ ["NTC 10k B3950","0805, misst die Folie",()=>[ntcX,yHeat-1+EX.heat*k,0],'inner'],
+ ["Dämmung 12 mm","Kautschukschaum, gepresst",()=>[-40,yRim+10+EX.ins*k,110],'ins'],
+ ["Acryl-Wanne","gefräst, Deckel eingelassen",()=>[180,yRim+6,100],'tub'],
+ ["Anschlusskammer 40 × 35","PU-Verguss, Kabelbinder als Zugentlastung",()=>[cx1,yRim+10+EX.pot*k,cz0+3],'pot'],
+ ["Kabeldurchführung Ø 6,5","ohne Verschraubung, vergossen",()=>[gx-10,gy+6,gz],'gland'],
+ ["PUR 4 × 0,5 mm², 2,5 m","zur Reglerbox",()=>[gx-85,10,gz-10],'gland'],
+ ["GX16-4 Stecker","Buchse an der Box",()=>{const p=plug.localToWorld(new T.Vector3(0,30,0));return [p.x,p.y+10,p.z];},'gland'],
+ ["Gummifuß Ø 20","in 0,5-mm-Mulde",()=>[-155,0,95],'feet']];
+const lw=document.getElementById('labels');
+lw.innerHTML=L.map(l=>`<div class="lab"><b>${l[0]}</b><span>${l[1]}</span></div>`).join('');
+const els=[...lw.children];const v=new T.Vector3();
+
+// Ansichten
+const VIEWS={all:[[-330,420,520],[0,20,0]],con:[[-330,120,-230],[-170,15,-95]],bot:[[260,-260,380],[0,10,0]],side:[[0,40,620],[0,20,0]]};
+let anim=null;
+const go=(name)=>{const [p,t]=VIEWS[name];anim={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new T.Vector3(...p),t1:new T.Vector3(...t),s:performance.now()};
+ document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===name));
+ ground.visible=name!=='bot';};
+document.querySelectorAll('.views button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+cam.position.set(...VIEWS.all[0]);ctl.target.set(...VIEWS.all[1]);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;
+ const f=w<600?1.55:w<900?1.2:1;cam.zoom=1/f;cam.updateProjectionMatrix();};
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+const loop=(t)=>{
+ if(anim){const u=reduce?1:Math.min(1,(t-anim.s)/700),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;
+  cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0,anim.t1,e);if(u>=1)anim=null;}
+ ctl.update();R.render(S,cam);
+ const w=stage.clientWidth,h=stage.clientHeight,show=lbCb.checked;
+ L.forEach((l,i)=>{const el=els[i];const hidden=!show||(l[3]==='alu'&&lidCb.checked)||(l[3]==='inner'&&!lidCb.checked);
+  v.set(...l[2]()).project(cam);
+  if(hidden||v.z>1){el.style.opacity=0;return;}
+  el.style.opacity=1;el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px';});
+ requestAnimationFrame(loop);};
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

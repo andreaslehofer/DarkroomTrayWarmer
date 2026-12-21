@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schalen-Heizplatte 3D</title>
+<meta name="claude:search" content="Interaktives 3D-Modell modularer, wasserdichter Heizplatten für Entwicklerschalen in der Dunkelkammer, mit externer Reglerbox. Man wechselt zwischen großen Schalen auf je zwei Platten, kleinen Schalen auf je einer Platte und einer Explosionszeichnung einer Einzelplatte. Dunkle Szene mit rotem Dunkelkammerlicht, Waschbecken, Kabeln und Maßen. Konstruktionsskizze.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151012;--bg2:#1e1719;--ink:#f3ebe8;--mut:#b9aaa6;--red:#e0442f;--amber:#e8a33c;--line:#3a2e30}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mut);font-size:17px}
+#stage{position:relative;height:min(70vh,660px);min-height:400px;background:radial-gradient(ellipse at 50% 40%,#3a1c1a 0%,#1a1214 62%,#120d0f 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(10px,-50%);font-size:13px;line-height:1.25;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 6px #000}
+.lab::before{content:"";position:absolute;left:-10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0008}
+.lab b{font-weight:600;display:block}
+.lab span{color:var(--mut)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:14px}
+.ctl label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input[type=range]{width:min(300px,60vw);accent-color:var(--red);height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--red)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hint{color:var(--mut);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
+.stack .row{display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.stack .row div:last-child{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.bar{height:var(--h);min-height:4px;background:var(--c);border-radius:2px;margin-top:4px}
+.fig{display:flex;flex-wrap:wrap;gap:18px 34px;margin:6px 0 18px}
+.fig div{font-size:14px;color:var(--mut)}
+.fig b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-weight:800}
+.fig .hot b{color:var(--red)}
+.fit .row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;font-size:14px}
+.fit .tr{position:relative;height:26px;background:#2a2023;border-radius:4px}
+.fit .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:var(--c);width:var(--w)}
+.fit .tr em{position:absolute;right:8px;top:3px;font-style:normal;color:var(--ink);font-size:13px}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:8px;max-width:68ch}
+.note{font-size:14px;color:var(--mut);margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>Vier gleiche Platten, eine Reglerbox außerhalb des Beckens</h1>
+<p class="lead">Jede Platte ist halb so groß wie der Boden der großen Schale. Eine kleine Schale steht auf einer Platte, eine große auf zwei nebeneinander. Die Platten sind dicht verschlossen, ein fest angeschlossenes 4-adriges Kabel führt zur Reglerbox.</p>
+</div>
+</header>
+
+<section id="stage" aria-label="3D-Modell, mit Maus oder Finger drehen">
+<div id="load">3D-Modell wird geladen…</div>
+<div id="labels"></div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div class="modes" role="group" aria-label="Aufstellung">
+<button id="m-small" type="button" aria-pressed="true">Kleine Schalen</button>
+<button id="m-big" type="button" aria-pressed="false">Große Schalen</button>
+<button id="m-one" type="button" aria-pressed="false">Einzelplatte zerlegt</button>
+</div>
+<div class="ctl">
+<label for="ex">Schichten auseinanderziehen <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
+<label for="tray"><input id="tray" type="checkbox" checked> Schalen zeigen</label>
+<label for="lb"><input id="lb" type="checkbox" checked> Beschriftung</label>
+<button id="top" type="button">Von oben</button>
+<button id="iso" type="button">Schräg</button>
+</div>
+<p class="hint">Ziehen zum Drehen, scrollen oder zwei Finger zum Zoomen, Rechtsklick zum Verschieben.</p>
+</div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+<div class="wrap grid">
+<div>
+<h2>Eine Plattengröße deckt beide Schalen ab</h2>
+<div class="fig">
+<div><b>360 × 240</b>Platte in mm</div>
+<div class="hot"><b>4 + 1</b>Platten + Ersatzfolie</div>
+<div><b>24 V · 40 W</b>je Heizfolie, ca. 14,4 Ω</div>
+</div>
+<p>Zwei Platten nebeneinander ergeben genau 480 × 360 mm, also den Boden der großen Schale. Eine kleine Schale steht auf einer Platte und ragt an den Längsseiten je etwa 25 mm über. Das trägt sicher und hält die Fläche im Becken klein.</p>
+<p>Die Variante mit zwei kleinen Schalen quer auf einer großen Platte geht nicht auf: zweimal 29 cm sind 58 cm, die große Platte hat aber nur 48 cm.</p>
+<div class="fit" id="fit"></div>
+<p class="note">Annahme: 36 × 29 cm ist wie bei der großen Schale das Bodenmaß. Ist es oben gemessen, wird der Überstand sogar kleiner.</p>
+</div>
+<div>
+<h2>Schichtaufbau einer Platte</h2>
+<div class="stack" id="stack"></div>
+<p class="note">Höhen sind Annahmen für die Skizze und werden im Detail festgelegt.</p>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid">
+<div>
+<h2>Die Platte ist ein geschlossener Block</h2>
+<ul>
+<li><b>Kein Stecker im Becken.</b> Ein Silikonkabel 4 × 0,5 mm² geht über eine IP68-Kabelverschraubung (M12) fest in die Platte, innen zusätzlich vergossen.</li>
+<li><b>Aluplatte als Deckel</b>, rundum mit einer Dichtung auf den Gehäuserand gesetzt und von unten verschraubt.</li>
+<li><b>Vier Adern:</b> zwei für die Heizfolie, zwei für den NTC. Die Thermosicherung liegt in der Platte in Reihe mit der Heizung und braucht keine eigene Ader.</li>
+<li>Ohne Platine in der Platte wird sie flacher: etwa 18 mm mit Füßen.</li>
+</ul>
+</div>
+<div>
+<h2>Die Reglerbox steht trocken daneben</h2>
+<ul>
+<li>Fünf Buchsen (z. B. GX16 4-polig), jede Platte wird für sich geregelt. So bleibt die Stopbad-Platte einfach aus.</li>
+<li>Ein 24-V-Netzteil für alle: vier Platten ziehen zusammen etwa 160 W.</li>
+<li>Display und Sollwert pro Kanal sind hier möglich, weil die Box außerhalb steht. Rote Anzeige wählen oder abdeckbar machen, damit nichts schleiert.</li>
+<li>Ob fertige Regler oder eine eigene Platine, klären wir im nächsten Schritt.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const layers=[
+ ["Aluplatte 360 × 240","3 mm",3,"#c9ccd0"],
+ ["Heizfolie 340 × 220, 3M 468MP Kleber","0,3 mm",0.3,"#d98a2b"],
+ ["Dämmung (XPS oder Moosgummi)","8 mm",8,"#c7c1a6"],
+ ["Gehäuseboden","2 mm",2,"#4a4a50"],
+ ["Gummifüße","3 mm",3,"#222"]
+];
+document.getElementById('stack').innerHTML=layers.map(l=>`<div class="row"><div>${l[0]}<div class="bar" style="--h:${Math.max(4,l[2]*3)}px;--c:${l[3]}"></div></div><div>${l[1]}</div></div>`).join('')+
+ `<div class="row"><div>Gehäusewand 3 mm, Rand 12 mm hoch, Dichtung zur Aluplatte</div><div>gesamt ≈ 18 mm</div></div>`;
+const fits=[["Kleine Schale",290,240,"Boden 290, Platte 240","#e8a33c"],["Große Schale",480,480,"Boden 480, 2 Platten 480","#e0442f"]];
+document.getElementById('fit').innerHTML=fits.map(f=>`<div class="row"><div>${f[0]}</div><div class="tr"><i style="--w:${f[2]/f[1]*100}%;--c:${f[4]}"></i><em>${f[3]}</em></div></div>`).join('');
+
+const stage=document.getElementById('stage');
+if(!window.THREE){document.getElementById('load').textContent='3D-Bibliothek konnte nicht geladen werden.';}
+else{
+document.getElementById('load').remove();
+const T=THREE;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;
+stage.prepend(R.domElement);
+const S=new T.Scene();
+const cam=new T.PerspectiveCamera(35,1,5,8000);
+const ctl=new T.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
+S.add(new T.HemisphereLight(0xffe8e0,0x2a1a1a,0.4));
+const sun=new T.DirectionalLight(0xffffff,0.9);sun.position.set(-500,1200,700);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-900,right:900,top:900,bottom:-900,near:10,far:4000});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;S.add(sun);
+const safe=new T.PointLight(0xff3a20,0.5,3000);safe.position.set(700,700,-600);S.add(safe);
+
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.6,metalness:0},o));
+const box=(w,h,d,m,x,y,z,par)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;par.add(b);return b;};
+const cyl=(r,h,m,par,seg=24)=>{const c=new T.Mesh(new T.CylinderGeometry(r,r,h,seg),m);c.castShadow=true;par.add(c);return c;};
+
+// Waschbecken: Boden + Rand, Arbeitsfläche rechts
+const SX=1240,SZ=760,SH=160;
+const steel=M(0x8a8e94,{metalness:0.7,roughness:0.45});
+const fl=new T.Mesh(new T.PlaneGeometry(SX,SZ),M(0x2b2b30,{roughness:0.5,metalness:0.4}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
+box(SX+40,SH,20,steel,0,SH/2,-SZ/2-10,S);box(SX+40,SH,20,steel,0,SH/2,SZ/2+10,S);
+box(20,SH,SZ,steel,-SX/2-10,SH/2,0,S);box(20,SH,SZ,steel,SX/2+10,SH/2,0,S);
+box(700,20,SZ+40,M(0x2a2224,{roughness:0.85}),SX/2+20+350,SH-10,0,S);
+const ground=new T.Mesh(new T.PlaneGeometry(6000,6000),M(0x120e10,{roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-1;S.add(ground);
+
+// Maße der Platte (x = 240 breit, z = 360 lang)
+const PW=240,PD=360,wall=3,foot=3,base=2,rim=12,alu=3,HW=220,HD=340;
+const yBase=foot,yTop=yBase+rim;
+const mH=M(0x3f3f46,{roughness:0.75}),mF=M(0x151515,{roughness:0.95}),mAlu=M(0xc8ccd2,{metalness:0.85,roughness:0.38});
+// Mäander-Textur
+const cv=document.createElement('canvas');cv.width=512;cv.height=780;
+const c=cv.getContext('2d');c.fillStyle='#c77a22';c.fillRect(0,0,512,780);c.strokeStyle='#8a4b12';c.lineWidth=6;c.beginPath();
+const n=26;for(let i=0;i<n;i++){const y=30+i*(720/(n-1));if(!i)c.moveTo(30,y);c.lineTo(i%2?30:482,y);if(i<n-1)c.lineTo(i%2?30:482,30+(i+1)*(720/(n-1)));}c.stroke();
+const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;
+const mHeat=[M(0xc77a22),M(0xc77a22),M(0xc77a22,{map:tex}),M(0xc77a22,{map:tex}),M(0xc77a22),M(0xc77a22)];
+
+const plates=[];
+const makePlate=()=>{
+ const g=new T.Group(),h=new T.Group(),f=new T.Group(),ht=new T.Group(),a=new T.Group();g.add(h,f,ht,a);
+ box(PW,base,PD,mH,0,yBase+base/2,0,h);
+ box(PW,rim,wall,mH,0,yBase+rim/2,PD/2-wall/2,h);box(PW,rim,wall,mH,0,yBase+rim/2,-PD/2+wall/2,h);
+ box(wall,rim,PD-2*wall,mH,-PW/2+wall/2,yBase+rim/2,0,h);box(wall,rim,PD-2*wall,mH,PW/2-wall/2,yBase+rim/2,0,h);
+ [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([p,q])=>{const ft=cyl(8,foot,mF,h);ft.position.set(p*(PW/2-22),foot/2,q*(PD/2-22));});
+ // Kabelverschraubung an der hinteren Stirnseite
+ const gl=cyl(7,14,M(0x1b1b1d,{roughness:0.5}),h,6);gl.rotation.x=Math.PI/2;gl.position.set(PW/2-40,yBase+7,-PD/2-6);
+ const gl2=cyl(5,10,M(0x1b1b1d),h);gl2.rotation.x=Math.PI/2;gl2.position.set(PW/2-40,yBase+7,-PD/2-17);
+ box(PW-2*wall,8,PD-2*wall,M(0xbfb89a,{roughness:1}),0,yBase+base+4,0,f);
+ // Dichtung auf dem Rand
+ const gk=M(0x0c0c0c,{roughness:0.9});
+ box(PW,1,4,gk,0,0.5,PD/2-2,ht);box(PW,1,4,gk,0,0.5,-PD/2+2,ht);box(4,1,PD,gk,PW/2-2,0.5,0,ht);box(4,1,PD,gk,-PW/2+2,0.5,0,ht);
+ box(HW,0.6,HD,mHeat,0,1.3,0,ht);
+ box(8,2,5,M(0x222222),0,-0.2,-60,ht);
+ box(14,3,7,M(0x9aa3ad,{metalness:0.7,roughness:0.35}),0,-0.6,60,ht);
+ box(PW,alu,PD,mAlu,0,alu/2,0,a);
+ const p={g,h,f,ht,a};plates.push(p);S.add(g);return p;};
+for(let i=0;i<4;i++)makePlate();
+
+// Schalen
+const trayGeo=(bl,bw,tl,tw,hh)=>{
+ const v=[[-bl/2,0,-bw/2],[bl/2,0,-bw/2],[bl/2,0,bw/2],[-bl/2,0,bw/2],[-tl/2,hh,-tw/2],[tl/2,hh,-tw/2],[tl/2,hh,tw/2],[-tl/2,hh,tw/2]];
+ const fc=[[0,2,1],[0,3,2],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+ const geo=new T.BufferGeometry();const pos=[];fc.forEach(t=>t.forEach(i=>pos.push(...v[i])));
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.computeVertexNormals();return geo;};
+const makeTray=(bl,bw,tl,tw,hh,liqCol)=>{
+ const g=new T.Group();
+ g.add(new T.Mesh(trayGeo(bl,bw,tl,tw,hh),new T.MeshStandardMaterial({color:0xf2ede6,roughness:0.35,transparent:true,opacity:0.36,side:T.DoubleSide,depthWrite:false})));
+ g.add(new T.LineSegments(new T.EdgesGeometry(trayGeo(bl,bw,tl,tw,hh)),new T.LineBasicMaterial({color:0xfff6ee,transparent:true,opacity:0.7})));
+ const lq=new T.Mesh(trayGeo(bl-3,bw-3,bl+2,bw+2,12),new T.MeshStandardMaterial({color:liqCol,roughness:0.15,transparent:true,opacity:0.55,depthWrite:false}));lq.position.y=1;g.add(lq);
+ S.add(g);return g;};
+const big=[makeTray(480,360,500,380,70,0x8a5a2a),makeTray(480,360,500,380,70,0xb7c4a0)];
+const small=[makeTray(290,360,305,375,60,0x8a5a2a),makeTray(290,360,305,375,60,0xd9d07a),makeTray(290,360,305,375,60,0xb7c4a0)];
+
+// Reglerbox auf der Arbeitsfläche
+const boxG=new T.Group();S.add(boxG);
+const BX=SX/2+260,BY=SH,BZ=-120;
+box(260,80,160,M(0x2c2c31,{roughness:0.6}),0,40,0,boxG);
+box(90,26,2,M(0x3a0606,{roughness:0.2,emissive:0x5a0a06,emissiveIntensity:0.6}),-60,52,80,boxG);
+for(let i=0;i<5;i++){const s=cyl(9,10,M(0x9aa0a8,{metalness:0.8,roughness:0.3}),boxG);s.rotation.x=Math.PI/2;s.position.set(-100+i*50,40,-84);}
+for(let i=0;i<5;i++){const k=cyl(6,8,M(0x111111),boxG);k.rotation.x=Math.PI/2;k.position.set(20+i*24,30,84);}
+boxG.position.set(BX,BY,BZ);
+
+// Kabel
+const cables=[];const mCab=M(0xe7e2da,{roughness:0.6});
+const setCable=(i,from,vis)=>{
+ if(cables[i]){S.remove(cables[i]);cables[i].geometry.dispose();}
+ if(!vis){cables[i]=null;return;}
+ const to=new T.Vector3(BX-100+i*50,BY+40,BZ-100);
+ const pts=[from,from.clone().add(new T.Vector3(0,0,-40)),new T.Vector3(from.x,6,-SZ/2+40),new T.Vector3(from.x*0.9+60,SH+40,-SZ/2-10),new T.Vector3((from.x+to.x)/2+200,SH+15,-SZ/2-60),to.clone().add(new T.Vector3(0,0,-60)),to];
+ const t=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),80,3.2,8),mCab);t.castShadow=true;S.add(t);cables[i]=t;};
+
+// Beschriftung
+const lw=document.getElementById('labels');let labs=[],els=[];
+const setLabels=a=>{labs=a;lw.innerHTML=a.map(l=>`<div class="lab"><b>${l[0]}</b>${l[1]?`<span>${l[1]}</span>`:''}</div>`).join('');els=[...lw.children];};
+
+const ex=document.getElementById('ex'),trayCb=document.getElementById('tray'),lbCb=document.getElementById('lb');
+let mode='small';
+const pos={
+ small:[[-465,0],[-155,0],[155,0],[465,0]],
+ big:[[-420,0],[-180,0],[180,0],[420,0]],
+ one:[[0,0],[0,0],[0,0],[0,0]]
+};
+const place=()=>{
+ const e=+ex.value,k=e*150;
+ plates.forEach((p,i)=>{
+  const [x,z]=pos[mode][i];p.g.position.set(x,0,z);p.g.visible=mode!=='one'||i===0;
+  p.f.position.y=k*0.15;p.ht.position.y=yTop+k*0.55;p.a.position.y=yTop+2+k*1.0;});
+ const ty=yTop+2+alu+k*1.5;
+ big.forEach((t,i)=>{t.visible=mode==='big'&&trayCb.checked;t.position.set(i?300:-300,ty,0);});
+ small.forEach((t,i)=>{t.visible=mode==='small'&&trayCb.checked;t.position.set(-465+i*310,ty,0);});
+ plates.forEach((p,i)=>setCable(i,new T.Vector3(pos[mode][i][0]+PW/2-40,yBase+7,-PD/2-22),p.g.visible));
+};
+const lab={
+ small:()=>[
+  ["Entwickler","Platte 1 heizt",small[0],[0,64,-150]],["Stopbad","Platte 2 bleibt aus",small[1],[0,64,-150]],["Fixierer","Platte 3 heizt",small[2],[0,64,-150]],
+  ["Platte 4","frei, z. B. Wässerung",plates[3].a,[-60,2,-60]],
+  ["Kleine Schale 36 × 29","25 mm Überstand je Seite",small[1],[0,30,200]],
+  ["Reglerbox","5 Kanäle, Display, 24 V",boxG,[0,82,0]],["Waschbecken","",fl,[-SX/2+40,-(SZ/2-30),0]]],
+ big:()=>[
+  ["Große Schale 48 × 36","steht auf 2 Platten",big[0],[-200,74,-150]],["Zweite große Schale","Platten 3 + 4",big[1],[150,74,-150]],
+  ["Stoß zwischen zwei Platten","",plates[0].a,[PW/2,2,170]],
+  ["Reglerbox","1+2 und 3+4 gleich eingestellt",boxG,[0,82,0]]],
+ one:()=>[
+  ["Aluplatte 360 × 240 × 3","Deckel, auf Dichtung verschraubt",plates[0].a,[-100,3,160]],
+  ["Dichtung","rundum auf dem Gehäuserand",plates[0].ht,[-PW/2+2,0.5,-120]],
+  ["Heizfolie 340 × 220","24 V · 40 W",plates[0].ht,[-90,1.5,140]],
+  ["NTC 10 kΩ","",plates[0].ht,[0,-1,-60]],["Thermosicherung","in Reihe mit der Heizung",plates[0].ht,[0,-2,60]],
+  ["Dämmung 8 mm","",plates[0].f,[-100,yBase+base+4,170]],
+  ["Kabelverschraubung IP68","Festkabel 4 × 0,5 mm²",plates[0].h,[PW/2-40,yBase+7,-PD/2-20]],
+  ["Gehäuse","Rand 12 mm, ≈ 18 mm hoch",plates[0].h,[PW/2,yBase+6,100]],
+  ["Reglerbox","",boxG,[0,82,0]]]
+};
+const views={small:[350,1250,1500],big:[350,1250,1500],one:[520,420,640]};
+const targets={small:[150,40,-60],big:[150,40,-60],one:[0,30,0]};
+const setView=v=>{cam.position.set(...v);ctl.update();};
+const setMode=m=>{mode=m;
+ ['small','big','one'].forEach(x=>document.getElementById('m-'+x).setAttribute('aria-pressed',x===m));
+ ex.value=m==='one'?0.7:0;ctl.target.set(...targets[m]);setView(views[m]);place();setLabels(lab[m]());};
+['small','big','one'].forEach(x=>document.getElementById('m-'+x).addEventListener('click',()=>setMode(x)));
+ex.addEventListener('input',place);
+trayCb.addEventListener('change',place);
+lbCb.addEventListener('change',()=>{lw.style.display=lbCb.checked?'':'none';});
+document.getElementById('top').addEventListener('click',()=>setView([targets[mode][0],mode==='one'?1100:2200,targets[mode][2]+1]));
+document.getElementById('iso').addEventListener('click',()=>setView(views[mode]));
+const start=new URLSearchParams(location.search).get('mode');
+setMode(['small','big','one'].includes(start)?start:'small');
+
+const v=new T.Vector3();
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const loop=()=>{
+ ctl.update();R.render(S,cam);
+ if(lbCb.checked){const w=stage.clientWidth,h=stage.clientHeight;
+  labs.forEach((l,i)=>{const o=l[2];let vis=o.visible;let p=o.parent;while(vis&&p){vis=p.visible;p=p.parent;}
+   v.set(...l[3]);o.localToWorld(v);v.project(cam);const el=els[i];
+   if(!vis||v.z>1){el.style.display='none';return;}el.style.display='';
+   el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px';});}
+ requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>

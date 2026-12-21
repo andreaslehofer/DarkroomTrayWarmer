@@ -1,0 +1,2 @@
+IMPORTANT - PLEASE ADD A THERMOSTAT: KSD9700, 70 C, normally closed, auto reset, >= 5 A. Position (+40|0) as in the DXF, in series with the heater, between heater and pad 2.
+Pads as in the DXF (top-left corner): 1 = heater + (red wire), 2 = heater - via thermostat (black wire), 3 + 4 = NTC (isolated from heater). No heater trace in the connection zone.

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reglerbox 3D</title>
+<meta name="claude:search" content="Interaktives 3D-Modell einer flachen Reglerbox für vier Heizplatten: Kunststoffgehäuse mit eingebautem 24-V-Netzteil, Reglerplatine mit aufgestecktem Mikrocontroller-Modul, vier Rundsteckern und Netzkabel mit Schalter. Man öffnet den Deckel, zieht die Teile auseinander und sieht Maße und Abstände. Dunkle Werkstatt-Szene mit Beschriftungen. Konstruktionsskizze, Einbauplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#151012;--bg2:#1e1719;--ink:#f3ebe8;--mut:#b9aaa6;--red:#e0442f;--amber:#e8a33c;--line:#3a2e30}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mut);font-size:17px}
+#stage{position:relative;height:min(72vh,680px);min-height:400px;background:radial-gradient(ellipse at 50% 40%,#3a1c1a 0%,#1a1214 62%,#120d0f 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#ui{position:absolute;left:0;right:0;top:0;padding:12px max(2vw,12px);background:linear-gradient(#151012e6,#15101200);z-index:2}
+#ui .ctl{margin-top:6px;gap:6px 16px}
+#ui .hint{display:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(10px,-50%);font-size:13px;line-height:1.25;white-space:nowrap;color:var(--ink);text-shadow:0 1px 3px #000,0 0 6px #000}
+.lab::before{content:"";position:absolute;left:-10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0008}
+.lab b{font-weight:600;display:block}
+.lab span{color:var(--mut)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:14px}
+.ctl label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input[type=range]{width:min(300px,60vw);accent-color:var(--red);height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--red)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.hint{color:var(--mut);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
+.fig{display:flex;flex-wrap:wrap;gap:18px 34px;margin:6px 0 18px}
+.fig div{font-size:14px;color:var(--mut)}
+.fig b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-weight:800}
+.fig .hot b{color:var(--red)}
+.hb .row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;font-size:14px}
+.hb .tr{position:relative;height:26px;background:#2a2023;border-radius:4px}
+.hb .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:var(--c);width:var(--w)}
+.hb .tr em{position:absolute;right:8px;top:3px;font-style:normal;color:var(--ink);font-size:13px}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:8px;max-width:68ch}
+.note{font-size:14px;color:var(--mut);margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>Netzteil und Platine passen nebeneinander in ein 1598FBK</h1>
+<p class="lead">Das Netzteil liegt längs an einer Seite auf einer Alu-Montageplatte, die fast den ganzen Boden bedeckt. Daneben sitzt die Reglerplatine auf Abstandsbolzen. Die vier Plattenstecker sind an der einen Stirnseite, Netzkabel, Schalter und Sicherung an der anderen.</p>
+</div>
+</header>
+
+<section id="stage" aria-label="3D-Modell, mit Maus oder Finger drehen">
+<div id="load">3D-Modell wird geladen…</div>
+<div id="labels"></div>
+<div id="ui">
+<div class="modes" role="group" aria-label="Ansicht">
+<button id="m-open" type="button" aria-pressed="true">Deckel ab</button>
+<button id="m-closed" type="button" aria-pressed="false">Geschlossen</button>
+<button id="m-pcb" type="button" aria-pressed="false">Platine</button>
+</div>
+<div class="ctl">
+<label for="ex">Teile auseinanderziehen <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
+<label for="wr"><input id="wr" type="checkbox" checked> Verdrahtung</label>
+<label for="lb"><input id="lb" type="checkbox" checked> Beschriftung</label>
+<button id="top" type="button">Von oben</button>
+<button id="iso" type="button">Schräg</button>
+</div>
+<p class="hint">Ziehen zum Drehen, scrollen oder zwei Finger zum Zoomen, Rechtsklick zum Verschieben.</p>
+</div>
+</section>
+
+
+<section class="band" style="background:var(--bg2)">
+<div class="wrap grid">
+<div>
+<h2>Die Höhe ist das knappe Maß</h2>
+<div class="fig">
+<div><b>250 × 159 × 41</b>Gehäuse außen in mm</div>
+<div class="hot"><b>33,7</b>mm Innenhöhe</div>
+<div><b>4 × 70 W</b>Netzteil 350 W</div>
+</div>
+<p>Netzteil und Alu-Platte brauchen 32,5 mm, die höchsten Teile der Platine (Nano auf Buchsenleisten) etwa 24 mm über dem Boden. Über dem Netzteil bleibt gut 1 mm, über der Platine knapp 10 mm.</p>
+<div class="hb" id="hb"></div>
+<p class="note">Innenmaße aus deinen Hammond-STEP-Dateien: 236,8 × 150,2 × 33,7 mm. Die 4 Platinendome auf der Netzteilseite (2 unten, 2 im Deckel) werden abgezwickt.</p>
+</div>
+<div>
+<h2>Platine 160 × 70 mm</h2>
+<ul>
+<li><b>Rechts, zum Netzteil hin:</b> 24-V-Eingangsklemme nahe den DC-Klemmen des Netzteils, kurze Leitungen 1,5 mm².</li>
+<li><b>Vorne in einer Reihe:</b> vier 4-polige Klemmen für die Platten, dahinter je Kanal Sicherung und MOSFET.</li>
+<li><b>Links, weg vom Netzteil:</b> Arduino Nano ESP32, damit die Antenne nicht hinter dem Metall sitzt. Darüber 9-V-Wandler und Gate-Treiber, der ADS1115 sitzt bei Kanal 1.</li>
+<li><b>Links Mitte:</b> 10-polige Buchse für Display und 3 Taster im Deckel, dazu ein P-MOSFET, der das Display ganz abschaltet.</li>
+<li>Die Klemmen sind steckbar verdrahtet zu den GX16-Buchsen. So lässt sich die Platine ohne Löten ausbauen.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid">
+<div>
+<h2>Netzseite: Kabel, Schalter, Sicherung</h2>
+<ul>
+<li>Netzkabel 3 × 0,75 mm² durch eine Kabelverschraubung M16 (Delock 60615) mit Zugentlastung.</li>
+<li>Runder Wippschalter 2-polig (hast du schon), Bohrung Ø 22 mm. Rund, damit alles gebohrt werden kann.</li>
+<li>Sicherungshalter Schurter FPG1 für 5 × 20 mm, T 4 A, dann zum AC-Eingang des Netzteils. Der Schutzleiter geht auf einen M4-Bolzen der Alu-Platte und von dort an den FG-Anschluss des Netzteils.</li>
+<li>Die 230-V-Teile sitzen an der Stirnseite und am Netzteil, getrennt von der Platine.</li>
+</ul>
+</div>
+<div>
+<h2>Anzeige im Deckel</h2>
+<ul>
+<li>Hailege 1,28" GC9A01, 240 × 240, rund, 45,4 × 37,7 mm, hinter einer 33-mm-Bohrung mit roter Filterscheibe.</li>
+<li>Nur rote Schrift auf Schwarz. Weil das Modul keinen Pin für die Beleuchtung hat, schaltet die Platine es komplett ab. Drei Taster Schurter 1104 daneben (auf, ab, OK, Bohrung 13 mm) wecken es und bedienen ein Menü.</li>
+<li>Sitzt über der Platine, nicht über dem Netzteil, und braucht unter dem Deckel etwa 12 mm samt Stiftleiste.</li>
+</ul>
+<h2 style="margin-top:22px">Wärme</h2>
+<ul>
+<li>Mean Well schreibt für das UHP-350 eine Alu-Platte unter dem Netzteil vor, sonst gilt eine schlechtere Derating-Kurve. Darum liegt es auf einer 1,5-mm-Platte mit Wärmeleitpaste, die fast den ganzen Boden bedeckt.</li>
+<li>Bei 280 W Last fallen im Netzteil etwa 15–20 W an. Das ist aber nur beim Aufheizen so, bei 25 °C halten die Platten mit einem Bruchteil davon.</li>
+<li>Je 10 Bohrungen Ø 5 mm in Boden und Deckel, genau übereinander im Spalt zwischen Netzteil und Platine. So entsteht ein Kamin: unten kalte Luft rein, oben warme raus. Einen Lüfter braucht es nicht.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// Höhenbudget
+const hb=[["Innenhöhe",33.7,33.7,"#6b5a5d"],["Netzteil + Alu-Platte",32.5,33.7,"#e0442f"],["Platine + Nano",24,33.7,"#e8a33c"],["Klemmen",21,33.7,"#c9a24a"]];
+document.getElementById('hb').innerHTML=hb.map(r=>`<div class="row"><div>${r[0]}</div><div class="tr"><i style="--w:${r[1]/r[2]*100}%;--c:${r[3]}"></i><em>${r[1]} mm</em></div></div>`).join('');
+
+const stage=document.getElementById('stage');
+if(!window.THREE){document.getElementById('load').textContent='3D-Bibliothek konnte nicht geladen werden.';}
+else{
+document.getElementById('load').remove();
+const T=THREE;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;
+stage.prepend(R.domElement);
+const S=new T.Scene();
+const cam=new T.PerspectiveCamera(35,1,1,5000);
+const ctl=new T.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
+S.add(new T.HemisphereLight(0xffe8e0,0x2a1a1a,0.55));
+const sun=new T.DirectionalLight(0xffffff,0.85);sun.position.set(-200,500,300);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-300,right:300,top:300,bottom:-300,near:10,far:1500});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;S.add(sun);
+const safe=new T.PointLight(0xff3a20,0.45,1500);safe.position.set(300,250,-300);S.add(safe);
+
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.6,metalness:0},o));
+const box=(w,h,d,m,x,y,z,par)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;par.add(b);return b;};
+const cyl=(r,h,m,par,seg=24)=>{const c=new T.Mesh(new T.CylinderGeometry(r,r,h,seg),m);c.castShadow=true;par.add(c);return c;};
+const grp=par=>{const g=new T.Group();par.add(g);return g;};
+
+const ground=new T.Mesh(new T.PlaneGeometry(3000,3000),M(0x1a1416,{roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+
+// Gehäuse Hammond 1598FBK: außen 250 × 41 × 159 (x × y × z), Wand 2,5
+const L=250,H=41,W=159,t=3.65,hb2=H/2;
+const mCase=M(0x1d1d20,{roughness:0.55}),mPanel=M(0x26262a,{roughness:0.5});
+const caseBot=grp(S),caseTop=grp(S),panA=grp(S),panB=grp(S);
+box(L,t,W,mCase,0,t/2,0,caseBot);
+box(L,hb2,t,mCase,0,hb2/2,W/2-t/2,caseBot);box(L,hb2,t,mCase,0,hb2/2,-W/2+t/2,caseBot);
+box(L,t,W,mCase,0,H-t/2,0,caseTop);
+box(L,hb2,t,mCase,0,H-hb2/2,W/2-t/2,caseTop);box(L,hb2,t,mCase,0,H-hb2/2,-W/2+t/2,caseTop);
+// Lüftungsschlitze über/unter dem Netzteil
+const mSlot=M(0x050505);
+for(let i=0;i<10;i++){const h=cyl(2.5,0.6,mSlot,caseTop,16);h.position.set(-90+i*20,H+0.02,-4);const u=cyl(2.5,0.6,mSlot,caseBot,16);u.position.set(-90+i*20,-0.02,-4);}
+// Rundes Display (Hailege GC9A01) unter dem Deckel, Bohrung 33 mm, Wecktaster daneben
+const DX=25,DZ=40;
+const dcv=document.createElement('canvas');dcv.width=dcv.height=256;{const c=dcv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,256,256);c.fillStyle='#ff2a10';c.font='bold 92px Archivo,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('25.0',128,118);c.font='600 30px Archivo,sans-serif';c.fillStyle='#b01806';c.fillText('Kanal 1–4',128,190);}
+const dtex=new T.CanvasTexture(dcv);dtex.encoding=T.sRGBEncoding;
+const disp=grp(caseTop);
+const lens=new T.Mesh(new T.CylinderGeometry(16.5,16.5,0.8,48),[M(0x200303),new T.MeshStandardMaterial({map:dtex,emissive:0xffffff,emissiveMap:dtex,emissiveIntensity:0.7,roughness:0.15}),M(0x200303)]);
+lens.position.set(0,H+0.15,0);lens.rotation.y=Math.PI/2;disp.add(lens);
+box(45.4,1.6,37.7,M(0x1b3f8a),-3.8,H-t-5.2,0,disp);
+const glass=cyl(18.8,3.4,M(0x0a0a0a,{roughness:0.2}),disp,48);glass.position.set(0,H-t-2.7,0);
+for(let k=0;k<7;k++){const pn=cyl(0.4,7,M(0xd0b060,{metalness:0.8}),disp,6);pn.position.set(-23,H-t-9,-7.6+k*2.54);}
+disp.position.set(DX,0,DZ);
+const btn=grp(caseTop);{const r=cyl(9,1.2,M(0x2a2a2a),btn,32);r.position.y=H+0.6;const k=cyl(7.5,2.2,M(0x111111,{roughness:0.4}),btn,32);k.position.y=H+1.9;const b=cyl(6.5,9,M(0x1a1a1a),btn);b.position.y=H-t-4.5;}
+btn.position.set(DX+35,0,DZ-20);
+const mk=()=>{const g=grp(caseTop);const r=cyl(9,1.2,M(0x2a2a2a),g,32);r.position.y=H+0.6;const k=cyl(7.5,2.2,M(0x111111,{roughness:0.4}),g,32);k.position.y=H+1.9;const b=cyl(6.5,9,M(0x1a1a1a),g);b.position.y=H-t-4.5;return g;};
+const btn2=mk();btn2.position.set(DX+35,0,DZ);const btn3=mk();btn3.position.set(DX+35,0,DZ+20);
+// Stirnseiten (A = Plattenseite rechts, B = Netzseite links)
+box(t,H-2*t,W-2*t,mPanel,0,H/2,0,panA);panA.position.x=L/2-t/2;
+box(t,H-2*t,W-2*t,mPanel,0,H/2,0,panB);panB.position.x=-L/2+t/2;
+
+// Innenraum-Koordinaten: z < 0 Netzteilseite, z > 0 Platinenseite
+// Netzteil UHP-350-24: 220 × 31 × 62 auf Alu-Montageplatte 1,5 mm (234,8 × 148,2)
+const psu=grp(S);
+const mMetPE=M(0xb8a060,{metalness:0.8,roughness:0.35}),mAlu=M(0xc8ccd2,{metalness:0.8,roughness:0.4}),mPsu=M(0x9ea3aa,{metalness:0.7,roughness:0.35});
+const alu=grp(S);{const sh=new T.Shape();const X=117.4,Y=74.1,nx=110.4,ny=67;
+ sh.moveTo(-nx,-Y);sh.lineTo(nx,-Y);sh.lineTo(nx,-ny);sh.lineTo(X,-ny);sh.lineTo(X,ny);sh.lineTo(nx,ny);sh.lineTo(nx,Y);sh.lineTo(-nx,Y);sh.lineTo(-nx,ny);sh.lineTo(-X,ny);sh.lineTo(-X,-ny);sh.lineTo(-nx,-ny);sh.closePath();
+ const hole=(x,y,r)=>{const h=new T.Path();h.absarc(x,y,r,0,Math.PI*2,true);sh.holes.push(h);};
+ for(const sx of[-1,1])for(const sy of[-1,1])hole(sx*76.7,sy*44.2,5);
+ for(const sx of[-1,1])for(const y of[-18.8,-65.2])hole(sx*107,-y,1.7);
+ for(const [x,y] of [[-78,7],[74,29],[-30,56],[74,69]])hole(x,-y,1.7);
+ hole(-100,-62,2.15);for(let i=0;i<10;i++)hole(-90+i*20,4,3);
+ const g=new T.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:false});g.rotateX(-Math.PI/2);
+ const m=new T.Mesh(g,mAlu);m.castShadow=m.receiveShadow=true;alu.add(m);
+ const pe=cyl(2,14,mMetPE,alu,12);pe.position.set(-100,8,62);const nu=cyl(3.6,3,mMetPE,alu,6);nu.position.set(-100,3,62);}
+alu.position.set(0,t,0);
+box(220,31,62,mPsu,0,15.5,0,psu);
+for(let i=0;i<14;i++)box(2,0.4,50,M(0x6d7177,{metalness:0.6}),-90+i*13,31.2,0,psu);
+// Klemmen: AC links, DC rechts
+box(10,12,30,M(0x2b6a3a),-107,12,8,psu);
+box(12,14,40,M(0x1a1a1a),107,12,0,psu);
+for(let i=0;i<4;i++){const s=cyl(2.2,3,M(0xd0d0d0,{metalness:0.9,roughness:0.3}),psu,10);s.position.set(107,20.5,-14+i*9.3);}
+psu.position.set(0,t+1.5,-42);
+
+// Platine 160 × 70, 1,6 mm, auf 8-mm-Bolzen. Bauteilpositionen aus dem KiCad-Layout (Platine x-80, y-35)
+const pcb=grp(S);
+const mPcb=M(0x1f5a32,{roughness:0.5});
+box(160,1.6,70,mPcb,0,0.8,0,pcb);
+for(const [x,z] of [[-76,-31],[76,-9],[-28,18],[76,31]]){const s=cyl(2.75,8,M(0xb59a5a,{metalness:0.6}),pcb,6);s.position.set(x,-4,z);}
+const mTerm=M(0x2f7a3e,{roughness:0.6}),mChip=M(0x141414,{roughness:0.4});
+// Plattenklemmen J2–J5 vorne (z = +31), Einführung nach außen
+const terms=[];
+for(let i=0;i<4;i++){const x=-16+i*24;const g=grp(pcb);box(20.3,10,9.8,mTerm,0,6.6,0,g);for(let k=0;k<4;k++)box(3.4,3.4,0.6,M(0x0b0b0b),-7.6+k*5.08,7,4.95,g);g.position.set(x,0,27.7);terms.push(g);
+ box(3,1.7,7,M(0xe7e2d0),x-7.6,2.4,-18,pcb);         // Sicherung Nano2
+ box(5,1.6,4,mChip,x+1,2.4,4.9,pcb);                   // MOSFET SO-8
+ for(const dx of[7,10,13])box(1,0.6,1.6,M(0x3a3a3a),x+dx,1.9,15,pcb); // NTC-Teiler
+}
+// 24-V-Eingang J1 rechts zum Netzteil hin
+const j1=grp(pcb);box(10.2,10,9.8,mTerm,0,6.6,0,j1);j1.rotation.y=Math.PI;j1.position.set(71.5,0,-28.7);
+const cap=cyl(5,10.5,M(0x2b3d6a,{roughness:0.4}),pcb);cap.position.set(62.7,7,-18);
+box(5,2.4,4,M(0x704020),56,2.8,-28,pcb); // TVS
+// Nano ESP32 auf Buchsenleisten, links hinten
+const nano=grp(pcb);
+box(43,8.5,2.5,mChip,0,5.85,-7.62,nano);box(43,8.5,2.5,mChip,0,5.85,7.62,nano);
+box(45,1.6,18,M(0x0f6a7a),0,10.9,0,nano);
+box(18,2.4,14,M(0xbfc4c8,{metalness:0.8,roughness:0.3}),3,13,0,nano);
+box(8,3.2,9,M(0xc0c0c0,{metalness:0.9}),24,12.5,0,nano);
+nano.position.set(-50.9,0,20.4);
+const jd=grp(pcb);box(26,8.5,2.5,mChip,0,5.85,0,jd);jd.position.set(-58.6,0,1);
+// Treiber, ADC, Wandler
+box(5,1.6,4,mChip,-28,2.4,-3.1,pcb);box(5,1.6,4,mChip,-28,2.4,8.9,pcb);
+box(3,1.1,3,mChip,-20,2.2,16,pcb);
+box(4.5,3,4.5,M(0x333333),-48,3.1,-17,pcb);box(3,1.2,3,mChip,-62,2.2,-17,pcb);
+pcb.position.set(-2,t+9.5,38);
+
+// GX16-Buchsen an Stirnseite A, Netzseite an B
+const mMet=M(0xa8adb4,{metalness:0.85,roughness:0.3}),mBlk=M(0x111111,{roughness:0.5});
+const gx=[];
+for(let i=0;i<4;i++){const g=grp(panA);
+ const f=cyl(9.5,2,mMet,g);f.rotation.z=Math.PI/2;f.position.x=1.5;
+ const th=cyl(8,10,mMet,g);th.rotation.z=Math.PI/2;th.position.x=7;
+ const b=cyl(7,14,mBlk,g);b.rotation.z=Math.PI/2;b.position.x=-8;
+ g.position.set(0,H/2,-2+i*21);gx.push(g);}
+// Netzseite
+const gland=grp(panB);{const a=cyl(9,4,mBlk,gland,6);a.rotation.z=Math.PI/2;a.position.x=-3;const b=cyl(7,12,mBlk,gland);b.rotation.z=Math.PI/2;b.position.x=-11;const c=cyl(4.5,40,M(0x2a2a2a,{roughness:0.7}),gland);c.rotation.z=Math.PI/2;c.position.x=-37;}
+gland.position.set(0,H/2,55);
+const sw=grp(panB);{const f=cyl(13,2.5,mBlk,sw,40);f.rotation.z=Math.PI/2;f.position.x=-1.2;const w=box(1.5,16,16,M(0x1a1a1a,{roughness:0.4}),-3,0,0,sw);w.rotation.x=0;w.rotation.z=0.12;const bd=cyl(10.8,24,M(0x202020),sw,32);bd.rotation.z=Math.PI/2;bd.position.x=12;}sw.position.set(0,H/2,23);
+const fh=grp(panB);{const a=cyl(8,3,mBlk,fh);a.rotation.z=Math.PI/2;a.position.x=-2;const b=cyl(6,10,mBlk,fh);b.rotation.z=Math.PI/2;b.position.x=-8;const c=cyl(6.5,34,M(0x262626),fh);c.rotation.z=Math.PI/2;c.position.x=17;}
+fh.position.set(0,H/2,-3);
+
+// Verdrahtung
+const wires=grp(S);
+const tube=(pts,r,col)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),40,r,6),M(col,{roughness:0.6}));m.castShadow=true;wires.add(m);return m;};
+const rebuildWires=()=>{
+ while(wires.children.length){const c=wires.children.pop();c.geometry.dispose();}
+ const v=new T.Vector3();
+ const wp=o=>{o.getWorldPosition(v);return [v.x,v.y,v.z];};
+ // 24 V: Netzteil DC → J1
+ const dc=[psu.position.x+107+panA.position.x*0, psu.position.y+20, psu.position.z];
+ const j=wp(j1);
+ tube([[dc[0]-4,dc[1]+4,dc[2]+10],[dc[0]-6,dc[1]+6,dc[2]+30],[j[0]+3,j[1]+12,j[2]-3]],1.4,0xc0392b);
+ tube([[dc[0]-4,dc[1]+4,dc[2]-5],[dc[0]-10,dc[1]+8,dc[2]+28],[j[0]-2,j[1]+12,j[2]-3]],1.4,0x202020);
+ // Klemmen → GX16
+ terms.forEach((g,i)=>{const a=wp(g),b=wp(gx[i]);
+  tube([[a[0],a[1]+9,a[2]+3],[a[0]+6,a[1]+13,Math.min(a[2]+5,73)],[a[0]+(b[0]-a[0])*0.6,a[1]+12,Math.min((a[2]+b[2])/2+4,73)],[b[0]-26,b[1],b[2]],[b[0]-15,b[1],b[2]]],1.6,0x9a9a9a);});
+ // AC: Kabel → Sicherung → Schalter → Netzteil
+ const g1=wp(gland),f1=wp(fh),s1=wp(sw),ac=[psu.position.x-107,psu.position.y+14,psu.position.z+8];
+ tube([[g1[0]+20,g1[1],g1[2]],[g1[0]+30,g1[1]+4,g1[2]-10],[s1[0]+26,s1[1],s1[2]+4]],1.1,0x6b4a2a);
+ tube([[s1[0]+26,s1[1]-3,s1[2]-4],[f1[0]+34,f1[1],f1[2]+10],[f1[0]+31,f1[1],f1[2]]],1.1,0x6b4a2a);
+ tube([[f1[0]+31,f1[1]+3,f1[2]],[ac[0]-8,ac[1]+6,ac[2]+20],[ac[0]-4,ac[1],ac[2]]],1.1,0x6b4a2a);
+ tube([[g1[0]+20,g1[1]-2,g1[2]-2],[ac[0]-10,ac[1]+2,ac[2]+30],[ac[0]-4,ac[1]-3,ac[2]-6]],1.1,0x3a6ab0);
+ tube([[g1[0]+20,g1[1]-4,g1[2]+2],[ac[0]-14,ac[1]-6,ac[2]+10],[-100,alu.position.y+14,62]],1.1,0x5fa83a);
+ // Displaykabel 7-adrig
+ {const a=wp(jd),d=[],q=new T.Vector3(-23,H-t-12,0);disp.localToWorld(q);tube([[a[0],a[1]+10,a[2]],[a[0]+5,a[1]+18,a[2]+15],[q.x-6,q.y-4,q.z-4],[q.x,q.y,q.z]],1.3,0x8a4bd0);}
+ // Plattenkabel draußen
+ gx.forEach((g,i)=>{const b=wp(g);
+  const m=cyl(8,22,mMet,wires);m.rotation.z=Math.PI/2;m.position.set(b[0]+14,b[1],b[2]);
+  tube([[b[0]+25,b[1],b[2]],[b[0]+70,b[1]-8,b[2]+i*8],[b[0]+150,1.5,b[2]+40+i*25]],2.8,0x2a2a2a);});
+};
+
+// Beschriftung
+const lw=document.getElementById('labels');let labs=[],els=[];
+const setLabels=a=>{labs=a;lw.innerHTML=a.map(l=>`<div class="lab"><b>${l[0]}</b>${l[1]?`<span>${l[1]}</span>`:''}</div>`).join('');els=[...lw.children];};
+const ex=document.getElementById('ex'),wrCb=document.getElementById('wr'),lbCb=document.getElementById('lb');
+let mode='open';
+const place=()=>{
+ const e=+ex.value;
+ caseTop.visible=mode==='closed'||(mode==='open'&&e>0.02);
+ caseTop.position.y=mode==='closed'?0:e*130;
+ psu.position.y=t+1.5+e*30;alu.position.y=t+e*12;
+ pcb.position.y=t+9.5+e*55;nano.position.y=e*35;
+ panA.position.x=L/2-t/2+e*60;panB.position.x=-L/2+t/2-e*60;
+ const vis=mode!=='pcb';[caseBot,caseTop,panA,panB,psu,alu].forEach(o=>{if(o!==caseTop)o.visible=vis;});if(!vis)caseTop.visible=false;
+ wires.visible=wrCb.checked&&vis;
+ S.updateMatrixWorld(true);rebuildWires();
+};
+const lab={
+ open:()=>[
+  ["Netzteil UHP-350-24","220 × 62 × 31, lüfterlos",psu,[-40,31,-20]],
+  ["Alu-Montageplatte 1,5 mm","Kühlung Netzteil, Bolzen, Schutzleiter",alu,[100,1.5,20]],
+  ["Reglerplatine","160 × 70 mm",pcb,[20,2,-32]],
+  ["Arduino Nano ESP32","WLAN, weg vom Metall",nano,[0,12,0]],
+  ["4 × GX16-4","Platten 1–4",panA,[0,H/2,90]],
+  ["Klemmen zu den Platten","",terms[1],[0,11,0]],
+  ["24-V-Klemme","vom Netzteil",j1,[0,11,0]],
+  ["Netzkabel","Zugentlastung M16",gland,[-40,0,0]],
+  ["Wippschalter rund 2-polig","Bohrung 22 mm",sw,[-4,13,0]],
+  ["Sicherungshalter FPG1","T 4 A, Bohrung 13 mm",fh,[20,-6,0]],
+  ["Kabel Display + Taster","10-polig zur Platine",jd,[0,9,0]]],
+ closed:()=>[
+  ["Hammond 1598FBK","250 × 159 × 41 mm",caseTop,[-80,H,20]],
+  ["Rundes Display 1,28\"","Bohrung 33 mm, rote Anzeige, sonst aus",disp,[-40,H,-10]],
+  ["3 Taster Schurter 1104","Bohrung 13 mm, auf · ab · OK",btn2,[22,H+3,-20]],
+  ["Lüftung","10 × Ø 5 mm oben, 10 unten, übereinander",caseTop,[-50,H,-4]],
+  ["Plattenstecker","",panA,[0,H/2,90]],
+  ["Netzseite","Kabel, Schalter, Sicherung",panB,[-4,H/2,30]]],
+ pcb:()=>[
+  ["Plattenklemmen J2–J5","4-polig, 5,08 mm",terms[0],[0,11,0]],
+  ["Sicherung + MOSFET je Kanal","",pcb,[-10,3,8]],
+  ["24-V-Eingang","",j1,[0,11,0]],
+  ["Elko 470 µF","",cap,[0,6,0]],
+  ["Nano ESP32","steckt auf Buchsenleisten",nano,[0,13,0]],
+  ["Gate-Treiber TC4427","",pcb,[-22,3,-17]],
+  ["Stecker Display + Taster","10-polig + Schalt-MOSFET",jd,[0,9,0]],
+  ["ADS1115","16-Bit-Messung NTC",pcb,[-50,3,-14]],
+  ["9-V-Wandler","",pcb,[-66,4,-22]]]
+};
+const views={open:[260,300,380],closed:[260,300,380],pcb:[120,180,200]};
+const targets={open:[0,15,0],closed:[0,15,0],pcb:[0,10,40]};
+const setView=v=>{cam.position.set(...v);ctl.update();};
+const setMode=m=>{mode=m;
+ ['open','closed','pcb'].forEach(x=>document.getElementById('m-'+x).setAttribute('aria-pressed',x===m));
+ ex.value=0;ctl.target.set(...targets[m]);setView(views[m]);place();setLabels(lab[m]());};
+['open','closed','pcb'].forEach(x=>document.getElementById('m-'+x).addEventListener('click',()=>setMode(x)));
+ex.addEventListener('input',place);
+wrCb.addEventListener('change',place);
+lbCb.addEventListener('change',()=>{lw.style.display=lbCb.checked?'':'none';});
+document.getElementById('top').addEventListener('click',()=>setView([targets[mode][0],mode==='pcb'?260:520,targets[mode][2]+1]));
+document.getElementById('iso').addEventListener('click',()=>setView(views[mode]));
+setMode('open');
+
+const v=new T.Vector3();
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const loop=()=>{
+ ctl.update();R.render(S,cam);
+ if(lbCb.checked){const w=stage.clientWidth,h=stage.clientHeight;
+  labs.forEach((l,i)=>{const o=l[2];let vis=o.visible;let p=o.parent;while(vis&&p){vis=p.visible;p=p.parent;}
+   v.set(...l[3]);o.localToWorld(v);v.project(cam);const el=els[i];
+   if(!vis||v.z>1){el.style.display='none';return;}el.style.display='';
+   el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px';});}
+ requestAnimationFrame(loop);};
+loop();
+}
+}
+</script>
+</body>
+</html>
